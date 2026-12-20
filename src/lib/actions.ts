@@ -1,0 +1,553 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  authProblem,
+  checkSuperPassword,
+  currentGym,
+  getSession,
+  hashPassword,
+  isSuperPhone,
+  signInSuper,
+  signInUser,
+  signOut,
+  verifyPassword,
+} from "./auth";
+import { bad, cleanPassword, Invalid, text } from "./checks";
+import { loadGym, type GymData } from "./data";
+import { isIsoDate, todayIST } from "./dates";
+import { toRupees } from "./money";
+import { isValidPhone, normalizePhone } from "./phone";
+import { countLoginTry, deletePhoto, findUserByPhone, getGymRow, gymStore, nextReceiptNo, photoName, savePhoto, updateGym, updateUser, type GymStore } from "./store";
+import {
+  DEFAULT_TEMPLATES,
+  PAY_MODES,
+  type Gym,
+  type Gender,
+  type Member,
+  type Membership,
+  type PayMode,
+  type Payment,
+  type Plan,
+  type ReminderKind,
+} from "./types";
+
+/*
+ * Every change to a gym's data goes through here. Each action finds the signed-in gym, checks the
+ * values, saves through gymStore (which only ever touches that gym's rows) and refreshes every screen.
+ * Ids sent from the browser are always looked up inside the gym first, so another gym's id does nothing.
+ */
+
+export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
+
+
+interface Ctx {
+  gym: Gym;
+  db: GymStore;
+  /** This gym's members, plans, payments... */
+  load: () => Promise<GymData>;
+}
+
+async function guard<T extends object>(fn: (c: Ctx) => Promise<T>): Promise<Result<T>> {
+  const gym = await currentGym();
+  if (!gym) return { ok: false, error: "You are signed out. Refresh the page and sign in again." };
+  try {
+    const out = await fn({ gym, db: gymStore(gym.id), load: () => loadGym(gym.id) });
+    revalidatePath("/", "layout");
+    return { ok: true, ...out };
+  } catch (e) {
+    if (e instanceof Invalid) return { ok: false, error: e.message };
+    console.error(e);
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong. Try again." };
+  }
+}
+
+function rupees(v: unknown, label: string): number {
+  const n = toRupees(v);
+  if (Number.isNaN(n)) bad(`${label}: enter a whole amount in rupees.`);
+  if (n > 10_000_000) bad(`${label} is too large.`);
+  return n;
+}
+/** A real date within sensible limits, so a slip like the year 0202 is caught before it is saved. */
+function date(v: unknown, label: string, { min = "2000-01-01", max = "2100-12-31" } = {}): string {
+  if (!isIsoDate(v)) bad(`${label}: pick a valid date.`);
+  const d = v as string;
+  if (d < min || d > max) bad(`${label}: check the year.`);
+  return d;
+}
+
+// ---------------- sign in ----------------
+
+const LOCK_AFTER = 5;
+const LOCK_MINUTES = 15;
+// One answer for a wrong password, an unknown number and a locked login, so it never tells which numbers have a login.
+const WRONG = `Wrong mobile number or password. After ${LOCK_AFTER} wrong tries, sign-in is locked for ${LOCK_MINUTES} minutes.`;
+// The super admin is not a database row, so their wrong tries are counted here (per server instance).
+let superFails = { count: 0, until: 0 };
+let dummyHash: Promise<string> | null = null;
+/** Takes as long as a real password check, so the time taken tells nothing either. */
+const pretendCheck = async (password: string) => void (await verifyPassword(password, await (dummyHash ??= hashPassword("not-a-real-password"))));
+
+export interface LoginState {
+  error: string;
+  /** Kept so the number stays typed in after a wrong password. */
+  phone: string;
+}
+
+export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const typed = String(form.get("phone") ?? "").slice(0, 20);
+  const fail = (error: string): LoginState => ({ error, phone: typed });
+  if (authProblem()) return fail("The server is not set up yet. Ask your Gym Manager admin.");
+  const phone = normalizePhone(form.get("phone"));
+  const password = String(form.get("password") ?? "").slice(0, 200);
+  if (!isValidPhone(phone) || !password) return fail("Enter your 10-digit mobile number and password.");
+
+  if (isSuperPhone(phone)) {
+    if (superFails.until > Date.now()) {
+      await pretendCheck(password);
+      return fail(WRONG);
+    }
+    // Counted before the check, so many tries sent at once cannot slip past the limit.
+    superFails.count++;
+    const ok = checkSuperPassword(password);
+    await pretendCheck(password);
+    if (!ok) {
+      if (superFails.count >= LOCK_AFTER) superFails = { count: 0, until: Date.now() + LOCK_MINUTES * 60_000 };
+      return fail(WRONG);
+    }
+    superFails = { count: 0, until: 0 };
+    await signInSuper();
+    redirect("/admin");
+  }
+
+  const user = await findUserByPhone(phone);
+  if (!user || (user.locked_until && Date.parse(user.locked_until) > Date.now())) {
+    await pretendCheck(password);
+    return fail(WRONG);
+  }
+  // Each try is counted before the password is checked, one at a time, so tries sent together still stop at the limit.
+  const tries = await countLoginTry(user.id);
+  const lockNow = () => updateUser(user.id, { failed_logins: 0, locked_until: new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() });
+  if (tries > LOCK_AFTER) {
+    await lockNow();
+    await pretendCheck(password);
+    return fail(WRONG);
+  }
+  if (!(await verifyPassword(password, user.password_hash))) {
+    if (tries >= LOCK_AFTER) await lockNow();
+    return fail(WRONG);
+  }
+  if (!user.active) return fail("This login has been turned off. Contact your Gym Manager admin.");
+  const gym = await getGymRow(user.gym_id);
+  if (!gym || gym.status !== "active") return fail("This gym's account is paused. Contact your Gym Manager admin.");
+  await updateUser(user.id, { failed_logins: 0, locked_until: null, last_login_at: new Date().toISOString() });
+  await signInUser(user);
+  redirect("/");
+}
+
+export async function logoutAction() {
+  await signOut();
+  redirect("/login");
+}
+
+/** A gym login changes its own password. Every other phone signed in with it is signed out. */
+export async function changePasswordAction(current: string, next: string): Promise<Result> {
+  const { session } = await getSession();
+  if (!session) return { ok: false, error: "You are signed out. Refresh the page and sign in again." };
+  if (session.kind !== "user") return { ok: false, error: "The super admin password is set on the server (SUPER_ADMIN_PASSWORD)." };
+  try {
+    if (!(await verifyPassword(current, session.user.password_hash))) bad("Current password is wrong.");
+    const password = cleanPassword(next);
+    const user = await updateUser(session.user.id, { password_hash: await hashPassword(password), session_version: session.user.session_version + 1 });
+    await signInUser(user);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong. Try again." };
+  }
+}
+
+// ---------------- members ----------------
+
+export interface MemberInput {
+  name: string;
+  phone: string;
+  gender: Gender;
+  dob: string;
+  address: string;
+  emergency_phone: string;
+  notes: string;
+  joined_on: string;
+}
+
+async function cleanMember(c: Ctx, input: MemberInput, selfId?: string) {
+  const name = text(input.name, 80);
+  if (!name) bad("Enter the member's name.");
+  const phone = normalizePhone(input.phone);
+  if (!isValidPhone(phone)) bad("Enter a 10-digit mobile number.");
+  const { members } = await c.load();
+  const same = members.find((m) => m.phone === phone && m.id !== selfId);
+  if (same) bad(`${phone} already belongs to ${same.name}. Open their profile to renew instead.`);
+  const emergency = input.emergency_phone ? normalizePhone(input.emergency_phone) : "";
+  if (emergency && !isValidPhone(emergency)) bad("Emergency number: enter 10 digits or leave it empty.");
+  const gender: Gender = (["male", "female", "other"] as const).includes(input.gender as never) ? input.gender : "";
+  return {
+    name,
+    phone,
+    gender,
+    dob: input.dob ? date(input.dob, "Date of birth", { min: "1900-01-01", max: todayIST() }) : null,
+    address: text(input.address),
+    emergency_phone: emergency,
+    notes: text(input.notes, 1000),
+    joined_on: date(input.joined_on || todayIST(), "Joining date"),
+  };
+}
+
+/** Who already has this number (the admission form warns before a duplicate is made). */
+export async function findByPhoneAction(phone: string): Promise<{ id: string; name: string } | null> {
+  const gym = await currentGym();
+  if (!gym) return null;
+  const p = normalizePhone(phone);
+  if (!isValidPhone(p)) return null;
+  const m = (await loadGym(gym.id)).members.find((x) => x.phone === p);
+  return m ? { id: m.id, name: m.name } : null;
+}
+
+export interface MembershipInput {
+  plan_id: string;
+  quantity: number;
+  start_date: string;
+  end_date: string;
+  final_price: number | string;
+  admission_fee: number | string;
+  notes: string;
+}
+
+export interface PaymentInput {
+  amount: number | string;
+  mode: PayMode;
+  paid_on: string;
+  note: string;
+}
+
+async function cleanMembership(c: Ctx, input: MembershipInput) {
+  const { plans } = await c.load();
+  const plan = plans.find((p) => p.id === input.plan_id);
+  if (!plan) bad("Choose a plan.");
+  const quantity = Number(input.quantity);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 24) bad("Plan count must be between 1 and 24.");
+  const start_date = date(input.start_date, "Start date");
+  const end_date = date(input.end_date, "Valid till");
+  if (end_date < start_date) bad("'Valid till' cannot be before the start date.");
+  return {
+    plan_id: plan!.id,
+    plan_name: quantity > 1 ? `${plan!.name} × ${quantity}` : plan!.name,
+    quantity,
+    start_date,
+    end_date,
+    list_price: plan!.price * quantity,
+    final_price: rupees(input.final_price, "Final price"),
+    admission_fee: rupees(input.admission_fee, "Admission fee"),
+    notes: text(input.notes, 500),
+  };
+}
+
+function cleanPayment(input: PaymentInput, due: number) {
+  const amount = rupees(input.amount, "Amount received");
+  if (amount > due) bad(`Amount received (₹${amount}) is more than the amount due (₹${due}).`);
+  const mode = PAY_MODES.some((m) => m.value === input.mode) ? input.mode : "cash";
+  const paid_on = date(input.paid_on, "Payment date");
+  // Money is counted on the day it came in, so every screen's totals agree.
+  if (paid_on > todayIST()) bad("Payment date cannot be after today.");
+  return { amount, mode, paid_on, note: text(input.note, 200) };
+}
+
+/**
+ * Receipt numbers only go up, per gym: a deleted payment's number is never given to anyone else.
+ * The gym's counter hands out each number once, even when two payments are saved at the same moment.
+ */
+async function recordPayment(c: Ctx, memberId: string, membershipId: string, p: ReturnType<typeof cleanPayment>): Promise<Payment | null> {
+  if (p.amount <= 0) return null;
+  for (let attempt = 0; ; attempt++) {
+    const receipt_no = await nextReceiptNo(c.gym.id);
+    try {
+      return await c.db.insert<Payment>("gym_payments", { member_id: memberId, membership_id: membershipId, ...p, receipt_no });
+    } catch (e) {
+      if (attempt >= 2 || !(e instanceof Error && e.message === "This already exists.")) throw e;
+      // The counter was behind the receipts already saved (it should never be): move it past them and try again.
+      const highest = (await c.db.all<Payment>("gym_payments")).reduce((n, x) => Math.max(n, x.receipt_no), 0);
+      if (highest >= receipt_no) await updateGym(c.gym.id, { last_receipt_no: highest });
+    }
+  }
+}
+
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+function imageKind(b: Buffer): { ext: string; type: string } | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
+  if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { ext: "png", type: "image/png" };
+  if (b.length > 12 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") return { ext: "webp", type: "image/webp" };
+  return null;
+}
+
+async function storePhoto(c: Ctx, member: Member, file: FormDataEntryValue | null): Promise<string | null> {
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (!PHOTO_TYPES.includes(file.type)) bad("Photo must be a JPG, PNG or WebP image.");
+  if (file.size > 3 * 1024 * 1024) bad("Photo is larger than 3 MB.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  // Trust the file's first bytes, not the label the browser sent.
+  const kind = imageKind(bytes);
+  if (!kind) bad("Photo must be a JPG, PNG or WebP image.");
+  const name = photoName(c.gym.id, member.id, kind!.ext);
+  await savePhoto(name, bytes, kind!.type);
+  await c.db.update<Member>("gym_members", member.id, { photo_path: name });
+  if (member.photo_path) await deletePhoto(member.photo_path).catch(() => undefined);
+  return name;
+}
+
+/** Takes back a half-saved admission (the plan or payment could not be saved). Best effort. */
+async function undoMember(c: Ctx, memberId: string) {
+  try {
+    await c.db.removeWhere("gym_payments", "member_id", memberId);
+    await c.db.removeWhere("gym_memberships", "member_id", memberId);
+    await c.db.remove("gym_members", memberId);
+  } catch (e) {
+    console.error("Could not undo a half-saved admission", e);
+  }
+}
+
+/** New admission: member + first membership + first payment (+ photo), from one form. */
+export async function createAdmissionAction(form: FormData): Promise<Result<{ memberId: string; paymentId: string | null }>> {
+  return guard(async (c) => {
+    const raw = JSON.parse(String(form.get("data") ?? "{}")) as { member: MemberInput; membership: MembershipInput; payment: PaymentInput };
+    const member = await cleanMember(c, raw.member);
+    const membership = await cleanMembership(c, raw.membership);
+    const payment = cleanPayment(raw.payment, membership.final_price + membership.admission_fee);
+    const photo = form.get("photo");
+    if (photo instanceof File && photo.size > 0 && !PHOTO_TYPES.includes(photo.type)) bad("Photo must be a JPG, PNG or WebP image.");
+
+    const saved = await c.db.insert<Member>("gym_members", { ...member, photo_path: null, left_on: null });
+    let pay: Payment | null;
+    try {
+      const ms = await c.db.insert<Membership>("gym_memberships", { member_id: saved.id, ...membership, kind: "new" });
+      pay = await recordPayment(c, saved.id, ms.id, payment);
+    } catch (e) {
+      // All or nothing: a member without their plan or payment would block saving the form again.
+      await undoMember(c, saved.id);
+      throw e;
+    }
+    try {
+      await storePhoto(c, saved, photo);
+    } catch (e) {
+      // The member is saved; only the photo failed. Say so instead of losing the admission.
+      return { memberId: saved.id, paymentId: pay?.id ?? null, photoError: e instanceof Error ? e.message : "Photo was not saved." };
+    }
+    return { memberId: saved.id, paymentId: pay?.id ?? null };
+  });
+}
+
+export async function updateMemberAction(id: string, input: MemberInput): Promise<Result> {
+  return guard(async (c) => {
+    await c.db.update<Member>("gym_members", id, await cleanMember(c, input, id));
+    return {};
+  });
+}
+
+export async function uploadPhotoAction(memberId: string, form: FormData): Promise<Result> {
+  return guard(async (c) => {
+    const member = (await c.load()).members.find((m) => m.id === memberId);
+    if (!member) bad("Member not found.");
+    if (!(await storePhoto(c, member!, form.get("photo")))) bad("Choose a photo first.");
+    return {};
+  });
+}
+
+export async function removePhotoAction(memberId: string): Promise<Result> {
+  return guard(async (c) => {
+    const member = (await c.load()).members.find((m) => m.id === memberId);
+    if (!member) bad("Member not found.");
+    if (member!.photo_path) await deletePhoto(member!.photo_path).catch(() => undefined);
+    await c.db.update<Member>("gym_members", memberId, { photo_path: null });
+    return {};
+  });
+}
+
+/** "Left the gym" hides a member from reminders and dues lists without deleting their history. */
+export async function setLeftAction(memberId: string, left: boolean): Promise<Result> {
+  return guard(async (c) => {
+    await c.db.update<Member>("gym_members", memberId, { left_on: left ? todayIST() : null });
+    return {};
+  });
+}
+
+export async function deleteMemberAction(memberId: string): Promise<Result> {
+  return guard(async (c) => {
+    const member = (await c.load()).members.find((m) => m.id === memberId);
+    if (!member) bad("Member not found.");
+    // Supabase removes these through "on delete cascade"; the local file needs it done by hand.
+    await c.db.removeWhere("gym_reminders", "member_id", memberId);
+    await c.db.removeWhere("gym_payments", "member_id", memberId);
+    await c.db.removeWhere("gym_memberships", "member_id", memberId);
+    await c.db.remove("gym_members", memberId);
+    if (member!.photo_path) await deletePhoto(member!.photo_path).catch(() => undefined);
+    return {};
+  });
+}
+
+// ---------------- memberships & payments ----------------
+
+export async function renewAction(memberId: string, ms: MembershipInput, pay: PaymentInput): Promise<Result<{ paymentId: string | null }>> {
+  return guard(async (c) => {
+    const { members } = await c.load();
+    if (!members.some((m) => m.id === memberId)) bad("Member not found.");
+    const membership = await cleanMembership(c, ms);
+    const payment = cleanPayment(pay, membership.final_price + membership.admission_fee);
+    const saved = await c.db.insert<Membership>("gym_memberships", { member_id: memberId, ...membership, kind: "renewal" });
+    let p: Payment | null;
+    try {
+      p = await recordPayment(c, memberId, saved.id, payment);
+    } catch (e) {
+      // All or nothing: without its payment the renewal is taken back, so pressing Save again does not make two.
+      await c.db.remove("gym_memberships", saved.id).catch((x) => console.error("Could not undo a half-saved renewal", x));
+      throw e;
+    }
+    // Renewing brings a member back if they had been marked as left.
+    await c.db.update<Member>("gym_members", memberId, { left_on: null });
+    return { paymentId: p?.id ?? null };
+  });
+}
+
+export interface MembershipEdit {
+  start_date: string;
+  end_date: string;
+  final_price: number | string;
+  admission_fee: number | string;
+  notes: string;
+}
+
+export async function updateMembershipAction(id: string, input: MembershipEdit): Promise<Result> {
+  return guard(async (c) => {
+    const { memberships, payments } = await c.load();
+    const ms = memberships.find((m) => m.id === id);
+    if (!ms) bad("Membership not found.");
+    const start_date = date(input.start_date, "Start date");
+    const end_date = date(input.end_date, "Valid till");
+    if (end_date < start_date) bad("'Valid till' cannot be before the start date.");
+    const final_price = rupees(input.final_price, "Final price");
+    const admission_fee = rupees(input.admission_fee, "Admission fee");
+    const paid = payments.filter((p) => p.membership_id === id).reduce((n, p) => n + p.amount, 0);
+    if (final_price + admission_fee < paid) bad(`₹${paid} is already paid for this plan, so the total cannot be less than that.`);
+    await c.db.update<Membership>("gym_memberships", id, { start_date, end_date, final_price, admission_fee, notes: text(input.notes, 500) });
+    return {};
+  });
+}
+
+export async function deleteMembershipAction(id: string): Promise<Result> {
+  return guard(async (c) => {
+    if (!(await c.load()).memberships.some((m) => m.id === id)) bad("Membership not found. It may have been deleted.");
+    await c.db.removeWhere("gym_reminders", "membership_id", id);
+    await c.db.removeWhere("gym_payments", "membership_id", id);
+    await c.db.remove("gym_memberships", id);
+    return {};
+  });
+}
+
+export async function addPaymentAction(membershipId: string, input: PaymentInput): Promise<Result<{ paymentId: string | null }>> {
+  return guard(async (c) => {
+    const { memberships, payments } = await c.load();
+    const ms = memberships.find((m) => m.id === membershipId);
+    if (!ms) bad("Membership not found.");
+    const paid = payments.filter((p) => p.membership_id === membershipId).reduce((n, p) => n + p.amount, 0);
+    const due = ms!.final_price + ms!.admission_fee - paid;
+    if (due <= 0) bad("Nothing is due on this plan.");
+    const payment = cleanPayment(input, due);
+    if (payment.amount <= 0) bad("Enter the amount received.");
+    const p = await recordPayment(c, ms!.member_id, ms!.id, payment);
+    return { paymentId: p?.id ?? null };
+  });
+}
+
+export async function deletePaymentAction(id: string): Promise<Result> {
+  return guard(async (c) => {
+    await c.db.remove("gym_payments", id);
+    return {};
+  });
+}
+
+export async function logReminderAction(memberId: string, membershipId: string | null, kind: ReminderKind): Promise<Result> {
+  return guard(async (c) => {
+    if (!["expiring", "expired", "dues", "receipt"].includes(kind)) bad("Unknown reminder.");
+    const { members, memberships } = await c.load();
+    if (!members.some((m) => m.id === memberId)) bad("Member not found.");
+    if (membershipId && !memberships.some((m) => m.id === membershipId && m.member_id === memberId)) bad("Membership not found.");
+    const now = new Date().toISOString();
+    await c.db.insert("gym_reminders", { member_id: memberId, membership_id: membershipId, kind, sent_at: now });
+    return {};
+  });
+}
+
+// ---------------- plans & settings ----------------
+
+export interface PlanInput {
+  name: string;
+  duration_value: number | string;
+  duration_unit: "day" | "month";
+  price: number | string;
+  active: boolean;
+}
+
+export async function savePlanAction(id: string | null, input: PlanInput): Promise<Result> {
+  return guard(async (c) => {
+    const name = text(input.name, 60);
+    if (!name) bad("Enter a plan name, e.g. 1 Month.");
+    const duration_value = Number(input.duration_value);
+    if (!Number.isInteger(duration_value) || duration_value < 1 || duration_value > 730) bad("Length must be a whole number (1 or more).");
+    const duration_unit = input.duration_unit === "day" ? "day" : "month";
+    const row = { name, duration_value, duration_unit, price: rupees(input.price, "Price"), active: Boolean(input.active) };
+    if (id) await c.db.update<Plan>("gym_plans", id, row);
+    else await c.db.insert<Plan>("gym_plans", row);
+    return {};
+  });
+}
+
+export async function deletePlanAction(id: string): Promise<Result> {
+  return guard(async (c) => {
+    const { memberships } = await c.load();
+    if (memberships.some((m) => m.plan_id === id)) bad("Members have used this plan, so it is kept for their history. Turn it off instead.");
+    await c.db.remove("gym_plans", id);
+    return {};
+  });
+}
+
+export interface GymSettingsInput {
+  name: string;
+  phone: string;
+  address: string;
+  reminder_days: number | string;
+  expiring_tpl: string;
+  expired_tpl: string;
+  dues_tpl: string;
+  receipt_tpl: string;
+}
+
+/** The gym's own settings. The WhatsApp number, status and subscription are the super admin's, so not here. */
+export async function saveSettingsAction(input: GymSettingsInput): Promise<Result> {
+  return guard(async (c) => {
+    const name = text(input.name, 80);
+    if (!name) bad("Enter the gym name.");
+    const reminder_days = Number(input.reminder_days);
+    if (!Number.isInteger(reminder_days) || reminder_days < 0 || reminder_days > 30) bad("Reminder days must be between 0 and 30.");
+    const phone = input.phone ? normalizePhone(input.phone) : "";
+    if (phone && !isValidPhone(phone)) bad("Gym phone: enter 10 digits or leave it empty.");
+    await updateGym(c.gym.id, {
+      name,
+      phone,
+      address: text(input.address),
+      reminder_days,
+      expiring_tpl: text(input.expiring_tpl, 1000) || DEFAULT_TEMPLATES.expiring_tpl,
+      expired_tpl: text(input.expired_tpl, 1000) || DEFAULT_TEMPLATES.expired_tpl,
+      dues_tpl: text(input.dues_tpl, 1000) || DEFAULT_TEMPLATES.dues_tpl,
+      receipt_tpl: text(input.receipt_tpl, 1000) || DEFAULT_TEMPLATES.receipt_tpl,
+    });
+    return {};
+  });
+}

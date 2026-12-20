@@ -1,0 +1,168 @@
+import "server-only";
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "crypto";
+import { promisify } from "util";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getGymRow, getUser } from "./store";
+import type { Gym, GymUser } from "./types";
+
+/*
+ * Two kinds of people sign in, both with mobile number + password:
+ *  - the super admin (SUPER_ADMIN_PHONE / SUPER_ADMIN_PASSWORD in the environment), who adds gyms
+ *    and can open any gym to help;
+ *  - gym logins (gym_users rows), who only ever see their own gym.
+ *
+ * The cookie holds who it is, signed with an HMAC so it can't be edited. Every request re-checks the
+ * login is still allowed: a reset password, a turned-off login or a suspended gym signs them out at once.
+ */
+
+const COOKIE = "gym_session";
+const MAX_AGE = 60 * 60 * 24 * 30; // 30 days: the counter phone stays signed in
+
+const superPhone = () => process.env.SUPER_ADMIN_PHONE?.replace(/\D/g, "").slice(-10) ?? "";
+const superPassword = () => process.env.SUPER_ADMIN_PASSWORD ?? "";
+const sessionSecret = () => process.env.SESSION_SECRET ?? "";
+const live = () => process.env.NODE_ENV === "production";
+
+/**
+ * What is missing before anyone can sign in, or "" when all is set.
+ * Online, SESSION_SECRET must be its own long random value: a secret made from the password would let
+ * anyone holding a login cookie test guesses of the super admin password on their own computer.
+ */
+export function authProblem(): string {
+  if (superPhone().length !== 10) return "SUPER_ADMIN_PHONE (your 10-digit mobile number) is missing.";
+  if (superPassword().length < 8) return "SUPER_ADMIN_PASSWORD (8 or more characters) is missing.";
+  if (live() && sessionSecret().length < 32) return "SESSION_SECRET (a random value of 32 or more characters) is missing.";
+  return "";
+}
+export const authConfigured = () => authProblem() === "";
+export const isSuperPhone = (phone: string) => authConfigured() && phone === superPhone();
+
+/** Signs the cookie. Only when trying it on a computer may it fall back to one made from the password. */
+const secret = () => sessionSecret() || createHash("sha256").update(`gym-session:${superPassword()}`).digest("hex");
+/** Changes when the super admin password changes, so old super admin cookies stop working. Keyed, so it tells nothing about the password. */
+const superVersion = () => createHmac("sha256", secret()).update(`v:${superPassword()}`).digest("hex").slice(0, 16);
+
+function safeEqual(a: string, b: string) {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && timingSafeEqual(ab, bb);
+}
+
+// ---------------- passwords ----------------
+
+const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const hash = await scryptAsync(password, salt, 32);
+  return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
+}
+
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [kind, salt, hash] = stored.split("$");
+  if (kind !== "scrypt" || !salt || !hash) return false;
+  const got = await scryptAsync(password, Buffer.from(salt, "base64"), 32);
+  const want = Buffer.from(hash, "base64");
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+export const checkSuperPassword = (password: string) => authConfigured() && safeEqual(password, superPassword());
+
+// ---------------- cookie ----------------
+
+type Payload =
+  | { k: "s"; v: string; g: string | null; e: number } // super admin, optionally inside a gym
+  | { k: "o"; u: string; v: number; e: number }; // gym login
+
+function seal(p: Payload) {
+  const body = Buffer.from(JSON.stringify(p)).toString("base64url");
+  return `${body}.${createHmac("sha256", secret()).update(body).digest("base64url")}`;
+}
+
+function unseal(value: string | undefined): Payload | null {
+  if (!value) return null;
+  const [body, sig] = value.split(".");
+  if (!body || !sig || !safeEqual(sig, createHmac("sha256", secret()).update(body).digest("base64url"))) return null;
+  try {
+    const p = JSON.parse(Buffer.from(body, "base64url").toString()) as Payload;
+    return p.e > Date.now() ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+async function write(p: Payload) {
+  (await cookies()).set(COOKIE, seal(p), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: MAX_AGE,
+  });
+}
+
+const expiry = () => Date.now() + MAX_AGE * 1000;
+
+export const signInSuper = () => write({ k: "s", v: superVersion(), g: null, e: expiry() });
+export const signInUser = (u: GymUser) => write({ k: "o", u: u.id, v: u.session_version, e: expiry() });
+export async function signOut() {
+  (await cookies()).delete(COOKIE);
+}
+
+// ---------------- who is signed in ----------------
+
+export type Session =
+  | { kind: "super"; gym: Gym | null } // gym = the gym the super admin has opened, if any
+  | { kind: "user"; user: GymUser; gym: Gym };
+
+/** Why a gym login was turned away, shown on the sign-in page. */
+export type Blocked = "suspended" | "disabled" | null;
+
+/** Read once per request. */
+export const getSession = cache(async (): Promise<{ session: Session | null; blocked: Blocked }> => {
+  const p = unseal((await cookies()).get(COOKIE)?.value);
+  if (!p) return { session: null, blocked: null };
+  if (p.k === "s") {
+    if (!authConfigured() || p.v !== superVersion()) return { session: null, blocked: null };
+    return { session: { kind: "super", gym: p.g ? await getGymRow(p.g) : null }, blocked: null };
+  }
+  const user = await getUser(p.u);
+  if (!user || user.session_version !== p.v) return { session: null, blocked: null };
+  if (!user.active) return { session: null, blocked: "disabled" };
+  const gym = await getGymRow(user.gym_id);
+  if (!gym) return { session: null, blocked: null };
+  if (gym.status !== "active") return { session: null, blocked: "suspended" };
+  return { session: { kind: "user", user, gym }, blocked: null };
+});
+
+/** The super admin opens a gym (to set it up or help the owner), or goes back to the gym list. */
+export async function setOpenGym(gymId: string | null) {
+  await write({ k: "s", v: superVersion(), g: gymId, e: expiry() });
+}
+
+/** For gym pages: the signed-in gym, or off to the right page. */
+export async function requireGym(): Promise<{ gym: Gym; session: Session }> {
+  const { session, blocked } = await getSession();
+  if (!session) redirect(blocked ? `/login?blocked=${blocked}` : "/login");
+  if (!session.gym) redirect("/admin");
+  return { gym: session.gym, session };
+}
+
+/** For the super admin's pages. A gym login is sent to its own gym. */
+export async function requireSuper() {
+  const { session } = await getSession();
+  if (!session) redirect("/login");
+  if (session.kind !== "super") redirect("/");
+  return session;
+}
+
+/** For actions and API routes: the gym to act on, or null when signed out. */
+export async function currentGym(): Promise<Gym | null> {
+  return (await getSession()).session?.gym ?? null;
+}
+
+export async function isSuper(): Promise<boolean> {
+  return (await getSession()).session?.kind === "super";
+}
