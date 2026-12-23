@@ -1,6 +1,6 @@
 "use client";
 
-import { FIELD, HINT, LABEL } from "@/lib/look";
+import { FIELD, HINT, LABEL, choice } from "@/lib/look";
 import type { GymInput } from "@/lib/admin-actions";
 
 /** The gym's details, used when adding a gym and when editing it. `paidPicks` are one-tap subscription lengths. */
@@ -45,7 +45,7 @@ export function GymFields({ v, set, paidPicks }: { v: GymInput; set: (patch: Par
                 type="button"
                 aria-pressed={v.paid_till === p.date}
                 onClick={() => set({ paid_till: p.date })}
-                className={`h-10 rounded-xl text-[13px] font-semibold ring-1 ${v.paid_till === p.date ? "bg-navy text-white ring-navy" : "bg-white text-navy/70 ring-navy/10 hover:ring-navy/25"}`}
+                className={`${choice(v.paid_till === p.date)} h-10`}
               >
                 {p.label}
               </button>

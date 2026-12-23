@@ -16,13 +16,18 @@ import {
 } from "./auth";
 import { bad, cleanPassword, Invalid, text } from "./checks";
 import { loadGym, type GymData } from "./data";
-import { isIsoDate, todayIST } from "./dates";
+import { addDays, diffDays, fmtDate, isIsoDate, planEnd, todayIST } from "./dates";
 import { toRupees } from "./money";
 import { isValidPhone, normalizePhone } from "./phone";
 import { countLoginTry, deletePhoto, findUserByPhone, getGymRow, gymStore, nextReceiptNo, photoName, savePhoto, updateGym, updateUser, type GymStore } from "./store";
 import {
   DEFAULT_TEMPLATES,
+  EXPENSE_CATEGORIES,
   PAY_MODES,
+  type Attendance,
+  type Enquiry,
+  type Expense,
+  type PlanChange,
   type Gym,
   type Gender,
   type Member,
@@ -335,6 +340,10 @@ export async function createAdmissionAction(form: FormData): Promise<Result<{ me
       await undoMember(c, saved.id);
       throw e;
     }
+    // Someone who had enquired has now joined: their enquiry closes by itself.
+    for (const e of (await c.load()).enquiries.filter((x) => x.phone === saved.phone && x.status !== "joined")) {
+      await c.db.update<Enquiry>("gym_enquiries", e.id, { status: "joined", follow_up_on: null }).catch((x) => console.error("Could not close the enquiry", x));
+    }
     try {
       await storePhoto(c, saved, photo);
     } catch (e) {
@@ -384,6 +393,8 @@ export async function deleteMemberAction(memberId: string): Promise<Result> {
     const member = (await c.load()).members.find((m) => m.id === memberId);
     if (!member) bad("Member not found.");
     // Supabase removes these through "on delete cascade"; the local file needs it done by hand.
+    await c.db.removeWhere("gym_attendance", "member_id", memberId);
+    await c.db.removeWhere("gym_plan_changes", "member_id", memberId);
     await c.db.removeWhere("gym_reminders", "member_id", memberId);
     await c.db.removeWhere("gym_payments", "member_id", memberId);
     await c.db.removeWhere("gym_memberships", "member_id", memberId);
@@ -444,6 +455,7 @@ export async function updateMembershipAction(id: string, input: MembershipEdit):
 export async function deleteMembershipAction(id: string): Promise<Result> {
   return guard(async (c) => {
     if (!(await c.load()).memberships.some((m) => m.id === id)) bad("Membership not found. It may have been deleted.");
+    await c.db.removeWhere("gym_plan_changes", "membership_id", id);
     await c.db.removeWhere("gym_reminders", "membership_id", id);
     await c.db.removeWhere("gym_payments", "membership_id", id);
     await c.db.remove("gym_memberships", id);
@@ -475,7 +487,7 @@ export async function deletePaymentAction(id: string): Promise<Result> {
 
 export async function logReminderAction(memberId: string, membershipId: string | null, kind: ReminderKind): Promise<Result> {
   return guard(async (c) => {
-    if (!["expiring", "expired", "dues", "receipt"].includes(kind)) bad("Unknown reminder.");
+    if (!["expiring", "expired", "dues", "receipt", "absent", "birthday"].includes(kind)) bad("Unknown reminder.");
     const { members, memberships } = await c.load();
     if (!members.some((m) => m.id === memberId)) bad("Member not found.");
     if (membershipId && !memberships.some((m) => m.id === membershipId && m.member_id === memberId)) bad("Membership not found.");
@@ -527,6 +539,16 @@ export interface GymSettingsInput {
   expired_tpl: string;
   dues_tpl: string;
   receipt_tpl: string;
+  absent_tpl: string;
+  birthday_tpl: string;
+}
+
+/** Turns attendance on or off for this gym. Marks already made are kept. */
+export async function setAttendanceAction(on: boolean): Promise<Result> {
+  return guard(async (c) => {
+    await updateGym(c.gym.id, { attendance_on: Boolean(on) });
+    return {};
+  });
 }
 
 /** The gym's own settings. The WhatsApp number, status and subscription are the super admin's, so not here. */
@@ -547,7 +569,239 @@ export async function saveSettingsAction(input: GymSettingsInput): Promise<Resul
       expired_tpl: text(input.expired_tpl, 1000) || DEFAULT_TEMPLATES.expired_tpl,
       dues_tpl: text(input.dues_tpl, 1000) || DEFAULT_TEMPLATES.dues_tpl,
       receipt_tpl: text(input.receipt_tpl, 1000) || DEFAULT_TEMPLATES.receipt_tpl,
+      absent_tpl: text(input.absent_tpl, 1000) || DEFAULT_TEMPLATES.absent_tpl,
+      birthday_tpl: text(input.birthday_tpl, 1000) || DEFAULT_TEMPLATES.birthday_tpl,
     });
+    return {};
+  });
+}
+
+// ---------------- attendance ----------------
+
+/** How far back a forgotten day can still be marked. */
+const MARK_BACK_DAYS = 60;
+
+/** Marks a member as come on a day, or takes the mark back. Marking twice changes nothing. */
+export async function markVisitAction(memberId: string, day: string, came: boolean): Promise<Result> {
+  return guard(async (c) => {
+    if (!c.gym.attendance_on) bad("Attendance is off. Turn it on in Settings first.");
+    const today = todayIST();
+    const d = date(day, "Day");
+    if (d > today) bad("Attendance cannot be marked for a day that has not come yet.");
+    if (d < addDays(today, -MARK_BACK_DAYS)) bad(`Attendance can be marked for the last ${MARK_BACK_DAYS} days only.`);
+    const { members, visits } = await c.load();
+    const member = members.find((m) => m.id === memberId);
+    if (!member) bad("Member not found.");
+    const mark = visits.find((v) => v.member_id === memberId && v.day === d);
+    if (!came) {
+      if (mark) await c.db.remove("gym_attendance", mark.id);
+      return {};
+    }
+    if (member!.left_on) bad(`${member!.name} is marked as left. Mark them as back in the gym first.`);
+    if (mark) return {};
+    try {
+      await c.db.insert<Attendance>("gym_attendance", { member_id: memberId, day: d });
+    } catch (e) {
+      // Two phones marked the same person at the same moment: that is still one visit.
+      if (!(e instanceof Error && e.message === "This already exists.")) throw e;
+    }
+    return {};
+  });
+}
+
+// ---------------- changing a plan after it is sold ----------------
+
+const cleanDays = (v: unknown, max = 366) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1 || n > max) bad(`Days must be a whole number from 1 to ${max}.`);
+  return n;
+};
+
+/** Moves a plan's end by `days`, and any plan waiting after it by the same, so there is no gap or overlap. */
+async function moveEnd(c: Ctx, ms: Membership, days: number, later: Membership[]) {
+  const new_end = addDays(ms.end_date, days);
+  await c.db.update<Membership>("gym_memberships", ms.id, { end_date: new_end });
+  for (const x of later) await c.db.update<Membership>("gym_memberships", x.id, { start_date: addDays(x.start_date, days), end_date: addDays(x.end_date, days) });
+  return new_end;
+}
+const waitingAfter = (all: Membership[], ms: Membership) => all.filter((x) => x.member_id === ms.member_id && x.id !== ms.id && x.start_date > ms.end_date);
+
+async function findPlan(c: Ctx, id: string) {
+  const data = await c.load();
+  const ms = data.memberships.find((m) => m.id === id);
+  if (!ms) bad("Plan not found. It may have been deleted.");
+  return { data, ms: ms!, later: waitingAfter(data.memberships, ms!) };
+}
+
+/** Adds days to a plan (+) or cuts them (-), and keeps a note of why. */
+export async function changeDaysAction(membershipId: string, days: number, note: string): Promise<Result> {
+  return guard(async (c) => {
+    const n = Math.sign(days) * cleanDays(Math.abs(days));
+    const { ms, later } = await findPlan(c, membershipId);
+    if (n < 0) {
+      const today = todayIST();
+      const earliest = ms.end_date >= today && ms.start_date <= today ? today : ms.start_date;
+      const most = diffDays(earliest, ms.end_date);
+      if (-n > most) bad(most > 0 ? `At most ${most} day${most === 1 ? "" : "s"} can be cut: the plan would then end on ${fmtDate(earliest)}.` : "This plan has no days left to cut.");
+    }
+    const new_end = await moveEnd(c, ms, n, later);
+    await c.db.insert<PlanChange>("gym_plan_changes", { member_id: ms.member_id, membership_id: ms.id, kind: n > 0 ? "add" : "cut", days: n, from_date: null, to_date: null, old_end: ms.end_date, new_end, note: text(note, 200), batch: null });
+    return {};
+  });
+}
+
+/** Stops a plan for some days (travel, illness). The same number of days is added at the end. */
+export async function pausePlanAction(membershipId: string, from: string, to: string, note: string): Promise<Result> {
+  return guard(async (c) => {
+    const { data, ms, later } = await findPlan(c, membershipId);
+    const from_date = date(from, "Pause from");
+    const to_date = date(to, "Pause till");
+    if (to_date < from_date) bad("'Pause till' cannot be before 'Pause from'.");
+    if (from_date < ms.start_date || from_date > ms.end_date) bad(`The pause must start while the plan is running (${fmtDate(ms.start_date)} to ${fmtDate(ms.end_date)}).`);
+    const days = cleanDays(diffDays(from_date, to_date) + 1, 180);
+    const clash = data.changes.find((x) => x.kind === "pause" && x.member_id === ms.member_id && x.from_date! <= to_date && x.to_date! >= from_date);
+    if (clash) bad(`Already paused from ${fmtDate(clash.from_date)} to ${fmtDate(clash.to_date)}.`);
+    const new_end = await moveEnd(c, ms, days, later);
+    await c.db.insert<PlanChange>("gym_plan_changes", { member_id: ms.member_id, membership_id: ms.id, kind: "pause", days, from_date, to_date, old_end: ms.end_date, new_end, note: text(note, 200), batch: null });
+    return {};
+  });
+}
+
+/** Ends a pause today. The pause days that were not used come back off the end date. */
+export async function resumePlanAction(changeId: string): Promise<Result> {
+  return guard(async (c) => {
+    const today = todayIST();
+    const { changes } = await c.load();
+    const p = changes.find((x) => x.id === changeId && x.kind === "pause");
+    if (!p) bad("Pause not found.");
+    if (p!.to_date! < today) bad("This pause is already over.");
+    const { ms, later } = await findPlan(c, p!.membership_id);
+    const unused = p!.from_date! >= today ? p!.days : diffDays(today, p!.to_date!) + 1;
+    const new_end = await moveEnd(c, ms, -unused, later);
+    if (unused >= p!.days) await c.db.remove("gym_plan_changes", p!.id);
+    else await c.db.update<PlanChange>("gym_plan_changes", p!.id, { days: p!.days - unused, to_date: addDays(today, -1), new_end });
+    return {};
+  });
+}
+
+/** Moves a member to a bigger or smaller plan, from the same start date. What they paid stays; the rest shows as due. */
+export async function switchPlanAction(membershipId: string, planId: string, finalPrice: number | string, note: string): Promise<Result> {
+  return guard(async (c) => {
+    const { data, ms, later } = await findPlan(c, membershipId);
+    const plan = data.plans.find((p) => p.id === planId);
+    if (!plan) bad("Choose a plan.");
+    if (plan!.id === ms.plan_id && ms.quantity === 1) bad(`${ms.plan_name} is already their plan.`);
+    const final_price = rupees(finalPrice, "Final price");
+    const paid = data.payments.filter((p) => p.membership_id === ms.id).reduce((n, p) => n + p.amount, 0);
+    if (final_price + ms.admission_fee < paid) bad(`₹${paid} is already paid for this plan, so the new total cannot be less than that.`);
+    // Days added, cut or paused earlier still count on the new plan.
+    const moved = data.changes.filter((x) => x.membership_id === ms.id && x.kind !== "switch").reduce((n, x) => n + x.days, 0);
+    const new_end = addDays(planEnd(ms.start_date, plan!.duration_value, plan!.duration_unit), moved);
+    if (new_end < ms.start_date) bad("This plan is too short after the days already cut.");
+    const days = diffDays(ms.end_date, new_end);
+    await c.db.update<Membership>("gym_memberships", ms.id, { plan_id: plan!.id, plan_name: plan!.name, quantity: 1, end_date: new_end, list_price: plan!.price, final_price });
+    for (const x of later) await c.db.update<Membership>("gym_memberships", x.id, { start_date: addDays(x.start_date, days), end_date: addDays(x.end_date, days) });
+    await c.db.insert<PlanChange>("gym_plan_changes", { member_id: ms.member_id, membership_id: ms.id, kind: "switch", days, from_date: null, to_date: null, old_end: ms.end_date, new_end, note: text([`${ms.plan_name} to ${plan!.name}`, text(note, 150)].filter(Boolean).join(". "), 200), batch: null });
+    return {};
+  });
+}
+
+/** The gym was closed: adds the same days to every running plan. `batch` makes a retry skip those already done. */
+export async function addDaysToAllAction(days: number, note: string, batch: string): Promise<Result<{ count: number }>> {
+  return guard(async (c) => {
+    const n = cleanDays(days, 60);
+    const key = text(batch, 60);
+    if (!key) bad("Close this and try again.");
+    const today = todayIST();
+    const { members, memberships, changes } = await c.load();
+    const present = new Set(members.filter((m) => !m.left_on).map((m) => m.id));
+    const done = new Set(changes.filter((x) => x.batch === key).map((x) => x.member_id));
+    let count = done.size;
+    for (const ms of memberships) {
+      if (!present.has(ms.member_id) || done.has(ms.member_id) || ms.start_date > today || ms.end_date < today) continue;
+      done.add(ms.member_id);
+      const new_end = await moveEnd(c, ms, n, waitingAfter(memberships, ms));
+      await c.db.insert<PlanChange>("gym_plan_changes", { member_id: ms.member_id, membership_id: ms.id, kind: "add", days: n, from_date: null, to_date: null, old_end: ms.end_date, new_end, note: text(note, 200), batch: key });
+      count++;
+    }
+    return { count };
+  });
+}
+
+// ---------------- expenses ----------------
+
+export interface ExpenseInput {
+  category: string;
+  amount: number | string;
+  mode: PayMode;
+  spent_on: string;
+  note: string;
+}
+
+export async function saveExpenseAction(id: string | null, input: ExpenseInput): Promise<Result> {
+  return guard(async (c) => {
+    const amount = rupees(input.amount, "Amount");
+    if (amount <= 0) bad("Enter the amount spent.");
+    const spent_on = date(input.spent_on, "Date");
+    if (spent_on > todayIST()) bad("The date cannot be after today.");
+    const row = {
+      category: EXPENSE_CATEGORIES.includes(input.category) ? input.category : "Other",
+      amount,
+      mode: PAY_MODES.some((m) => m.value === input.mode) ? input.mode : "cash",
+      spent_on,
+      note: text(input.note, 200),
+    };
+    if (id) await c.db.update<Expense>("gym_expenses", id, row);
+    else await c.db.insert<Expense>("gym_expenses", row);
+    return {};
+  });
+}
+
+export async function deleteExpenseAction(id: string): Promise<Result> {
+  return guard(async (c) => {
+    await c.db.remove("gym_expenses", id);
+    return {};
+  });
+}
+
+// ---------------- enquiries ----------------
+
+export interface EnquiryInput {
+  name: string;
+  phone: string;
+  note: string;
+  follow_up_on: string;
+}
+
+export async function saveEnquiryAction(id: string | null, input: EnquiryInput): Promise<Result> {
+  return guard(async (c) => {
+    const name = text(input.name, 80);
+    if (!name) bad("Enter the person's name.");
+    const phone = normalizePhone(input.phone);
+    if (!isValidPhone(phone)) bad("Enter a 10-digit mobile number.");
+    const { members, enquiries } = await c.load();
+    const member = members.find((m) => m.phone === phone);
+    if (member) bad(`${phone} already belongs to ${member.name}, who is a member.`);
+    const same = enquiries.find((e) => e.phone === phone && e.status === "open" && e.id !== id);
+    if (same) bad(`There is already an open enquiry from ${same.name} with this number.`);
+    const row = { name, phone, note: text(input.note, 500), follow_up_on: input.follow_up_on ? date(input.follow_up_on, "Call again on") : null };
+    if (id) await c.db.update<Enquiry>("gym_enquiries", id, row);
+    else await c.db.insert<Enquiry>("gym_enquiries", { ...row, status: "open" });
+    return {};
+  });
+}
+
+/** Closes an enquiry when they are not interested, or opens it again to call today. */
+export async function updateEnquiryAction(id: string, change: { status: "open" | "lost" }): Promise<Result> {
+  return guard(async (c) => {
+    await c.db.update<Enquiry>("gym_enquiries", id, change.status === "lost" ? { status: "lost", follow_up_on: null } : { status: "open", follow_up_on: todayIST() });
+    return {};
+  });
+}
+
+export async function deleteEnquiryAction(id: string): Promise<Result> {
+  return guard(async (c) => {
+    await c.db.remove("gym_enquiries", id);
     return {};
   });
 }

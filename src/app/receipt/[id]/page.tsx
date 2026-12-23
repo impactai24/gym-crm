@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "@/components/icons";
+import { TornEdge } from "@/components/art";
 import { WhatsAppButton } from "@/components/actions-ui";
 import { getGym, messageLink } from "@/lib/data";
 import { SendFrom } from "@/components/ui";
 import { fmtDate, todayIST } from "@/lib/dates";
-import { CARD, PLAIN } from "@/lib/look";
+import { PLAIN } from "@/lib/look";
 import { inr } from "@/lib/money";
 import { fmtPhone } from "@/lib/phone";
 import { payModeLabel } from "@/lib/types";
@@ -42,23 +43,24 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
 
         {done && (
           <p className="no-print mb-4 flex items-center gap-2 rounded-2xl bg-good-bg px-4 py-3 text-[13px] font-semibold text-good">
-            <CheckCircle2 size={18} /> {done === "renewed" ? `Renewed · valid till ${fmtDate(ms?.end_date)}` : "Payment saved"}. Send the receipt below.
+            <CheckCircle2 size={18} /> {done === "renewed" ? `Renewed, valid till ${fmtDate(ms?.end_date)}` : "Payment saved"}. Send the receipt below.
           </p>
         )}
-        <article className={`${CARD} overflow-hidden`}>
-          <header className="bg-gradient-to-r from-accent to-[#0EA5E9] px-6 py-5 text-white">
-            <h1 className="font-display text-2xl font-bold tracking-tight">{gym.name}</h1>
+        <article>
+          <div className="overflow-hidden rounded-t-[10px] bg-white">
+          <header className="gym-lines bg-accent px-6 py-5 text-white">
+            <h1 className="font-display text-[21px] font-bold tracking-tight">{gym.name}</h1>
             {(gym.address || gym.phone || gym.whatsapp_phone) && (
-              <p className="mt-0.5 text-xs text-white/85">{[gym.address, (gym.phone || gym.whatsapp_phone) && fmtPhone(gym.phone || gym.whatsapp_phone)].filter(Boolean).join(" · ")}</p>
+              <p className="mt-0.5 text-[13px] text-white/85">{[gym.address, (gym.phone || gym.whatsapp_phone) && fmtPhone(gym.phone || gym.whatsapp_phone)].filter(Boolean).join(", ")}</p>
             )}
           </header>
           <div className="px-6 py-5">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Fee receipt</p>
-                <p className="font-display text-lg font-bold text-navy">No. {p.receipt_no}</p>
+                <p className="text-[14px] text-slate-600">Fee receipt</p>
+                <p className="font-display text-[21px] font-bold leading-tight text-navy">No. {p.receipt_no}</p>
               </div>
-              <p className="text-right text-[13px] text-slate-600">{fmtDate(p.paid_on)}</p>
+              <p className="text-right text-[14px] text-slate-600">{fmtDate(p.paid_on)}</p>
             </div>
 
             <dl className="mt-5 space-y-2 text-[13px]">
@@ -80,20 +82,22 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
 
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-good-bg px-4 py-3">
               <span className="text-[13px] font-semibold text-good">Received ({payModeLabel(p.mode)})</span>
-              <span className="font-display text-xl font-bold text-good">{inr(p.amount)}</span>
+              <span className="font-display text-[21px] font-bold text-good">{inr(p.amount)}</span>
             </div>
             {balanceAfter > 0 ? (
-              <p className="mt-3 text-right text-[13px] font-semibold text-amber-700">Balance due: {inr(balanceAfter)}</p>
+              <p className="mt-3 text-right text-[13px] font-semibold text-[#8A5A00]">Balance due: {inr(balanceAfter)}</p>
             ) : (
               <p className="mt-3 text-right text-[13px] font-semibold text-good">Fully paid</p>
             )}
-            {p.note && <p className="mt-2 text-xs italic text-slate-500">{p.note}</p>}
-            <p className="mt-6 text-center text-xs text-slate-400">Thank you! Keep training.</p>
+            {p.note && <p className="mt-2 text-[13px] italic text-slate-500">{p.note}</p>}
+            <p className="mt-6 text-center text-[14px] text-slate-500">Thank you! Keep training.</p>
           </div>
+          </div>
+          <TornEdge />
         </article>
 
         <div className="no-print mt-4 flex flex-wrap justify-center gap-2">
-          <WhatsAppButton big href={messageLink("receipt", s, gym, p)} memberId={s.member.id} membershipId={p.membership_id} kind="receipt" label="Send on WhatsApp" sentLabel="Sent ✓" />
+          <WhatsAppButton big href={messageLink("receipt", s, gym, p)} memberId={s.member.id} membershipId={p.membership_id} kind="receipt" label="Send on WhatsApp" sentLabel="Sent" />
           <PrintButton />
         </div>
         <SendFrom phone={gym.whatsapp_phone} className="no-print mt-2 text-center" />

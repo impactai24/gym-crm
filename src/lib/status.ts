@@ -5,7 +5,7 @@ export type Status = "active" | "expiring" | "expired" | "left" | "none";
 
 export const STATUS_LABEL: Record<Status, string> = {
   active: "Active",
-  expiring: "Expiring soon",
+  expiring: "Ending soon",
   expired: "Expired",
   left: "Left gym",
   none: "No plan",

@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { Scene } from "@/components/art";
 import { PRIMARY } from "@/lib/look";
 
 export default function NotFound() {
   return (
     <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 text-center">
-      <p className="font-display text-6xl font-bold tracking-tight text-slate-300">404</p>
-      <p className="mt-2 text-slate-600">This page or member does not exist (it may have been deleted).</p>
+      <Scene name="lost" className="w-56" />
+      <h1 className="mt-6 font-display text-[28px] font-bold leading-tight text-ink">Page not found</h1>
+      <p className="mt-1 max-w-sm text-slate-600">This page or member does not exist. It may have been deleted.</p>
       <Link href="/" className={`${PRIMARY} mt-6`}>
         Go to Home
       </Link>

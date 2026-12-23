@@ -1,21 +1,24 @@
 import type { Config } from "tailwindcss";
 
-// Same colours as the CreateVerse website and admin panel, so this can later live inside it.
+// Colours of competition weight plates on a grey gym floor. Blue is the app, yellow is the
+// main thing to press or the thing picked. Statuses use green, yellow and red (see PLATE in components/art.tsx).
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: "#0B0F19", soft: "#111827" },
-        navy: "#102A43",
-        paper: { DEFAULT: "#F3F6FA", soft: "#EEF4FA" },
-        accent: { DEFAULT: "#0284C7", dim: "#0369A1" },
-        brand: { orange: "#EA580C", orangedark: "#C2410C", sky: "#E0F2FE", sun: "#FFEDD5" },
-        good: { DEFAULT: "#3a6729", bg: "#e4f4dc", dot: "#61a644" },
+        ink: "#17223B",
+        navy: "#17223B",
+        paper: "#ECEFF3",
+        line: "#D9DEE7",
+        accent: { DEFAULT: "#1B3FAB", dim: "#15328A", tint: "#E8EDFA" },
+        good: { DEFAULT: "#1F7040", bg: "#E2F2E8", dot: "#2A8C50" },
+        plate: { yellow: "#FFC52E", red: "#D13A2C" },
       },
+      borderRadius: { lg: "8px", xl: "12px", "2xl": "16px" },
       fontFamily: {
-        sans: ["var(--font-sans)", "sans-serif"],
-        display: ["var(--font-display)", "sans-serif"],
+        sans: ["var(--font-figtree)", "sans-serif"],
+        display: ["var(--font-figtree)", "sans-serif"],
       },
     },
   },

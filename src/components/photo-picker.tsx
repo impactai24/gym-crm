@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Camera, ImagePlus, X } from "lucide-react";
+import { Camera, ImagePlus, X } from "@/components/icons";
 
 /** Shrinks a phone photo (often 4-8 MB) to a 640px JPEG of about 60-120 KB before upload. */
 export async function compressImage(file: File, max = 640): Promise<File> {
@@ -50,23 +50,23 @@ export function PhotoPicker({
       <div className="relative">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="Member photo" className="size-24 rounded-full object-cover ring-4 ring-white" />
+          <img src={preview} alt="Member photo" className="size-24 rounded-full object-cover" />
         ) : (
-          <span className="flex size-24 items-center justify-center rounded-full bg-white text-slate-300 ring-1 ring-navy/10">
+          <span className="flex size-24 items-center justify-center rounded-full bg-[#DDE3EC] text-slate-500">
             <Camera size={30} />
           </span>
         )}
         {preview && onClear && (
-          <button type="button" onClick={onClear} aria-label="Remove photo" className="absolute -right-1 -top-1 flex size-7 items-center justify-center rounded-full bg-white text-slate-500 shadow ring-1 ring-navy/10 hover:text-rose-600">
+          <button type="button" onClick={onClear} aria-label="Remove photo" className="absolute -right-1 -top-1 flex size-7 items-center justify-center rounded-full bg-white text-slate-500 border border-line hover:text-rose-600">
             <X size={14} />
           </button>
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <button type="button" disabled={busy} onClick={() => camera.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3 text-xs font-semibold text-navy ring-1 ring-navy/10 hover:ring-navy/25 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => camera.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#B9C2D0] bg-white px-3 text-[14px] font-semibold text-navy hover:border-navy disabled:opacity-50">
           <Camera size={15} /> Camera
         </button>
-        <button type="button" disabled={busy} onClick={() => gallery.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3 text-xs font-semibold text-navy ring-1 ring-navy/10 hover:ring-navy/25 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => gallery.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#B9C2D0] bg-white px-3 text-[14px] font-semibold text-navy hover:border-navy disabled:opacity-50">
           <ImagePlus size={15} /> Gallery
         </button>
         <input ref={camera} type="file" accept="image/*" capture="user" className="hidden" onChange={handle} aria-label="Take photo" />

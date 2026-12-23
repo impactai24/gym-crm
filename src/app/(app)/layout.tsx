@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         ? `Your Gym Manager subscription ends on ${fmtDate(gym.paid_till)}. Contact your Gym Manager admin to renew it.`
         : `Your Gym Manager subscription ended on ${fmtDate(gym.paid_till)}. Contact your Gym Manager admin to renew it.`;
   return (
-    <Shell gymName={gym.name} reminders={queue.renewals.length} adminView={session.kind === "super"} notice={notice}>
+    <Shell gymName={gym.name} reminders={queue.renewals.length} attendance={Boolean(gym.attendance_on)} adminView={session.kind === "super"} notice={notice}>
       {children}
     </Shell>
   );

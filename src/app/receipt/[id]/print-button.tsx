@@ -1,6 +1,6 @@
 "use client";
 
-import { Printer } from "lucide-react";
+import { Printer } from "@/components/icons";
 import { SECONDARY } from "@/lib/look";
 
 export default function PrintButton() {

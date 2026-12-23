@@ -134,6 +134,77 @@ create table if not exists gym_reminders (
 create index if not exists gym_reminders_gym_idx on gym_reminders (gym_id);
 create index if not exists gym_reminders_member_idx on gym_reminders (member_id);
 
+-- One row per member per day they came.
+create table if not exists gym_attendance (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null references gyms (id) on delete cascade,
+  member_id uuid not null references gym_members (id) on delete cascade,
+  day date not null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists gym_attendance_once_key on gym_attendance (gym_id, member_id, day);
+create index if not exists gym_attendance_gym_day_idx on gym_attendance (gym_id, day);
+create index if not exists gym_attendance_member_idx on gym_attendance (member_id);
+
+-- Changes made to a plan after it was sold: days added or cut, a pause, a move to another plan.
+create table if not exists gym_plan_changes (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null references gyms (id) on delete cascade,
+  member_id uuid not null references gym_members (id) on delete cascade,
+  membership_id uuid not null references gym_memberships (id) on delete cascade,
+  kind text not null check (kind in ('add', 'cut', 'pause', 'switch')),
+  days integer not null,
+  from_date date,
+  to_date date,
+  old_end date not null,
+  new_end date not null,
+  note text not null default '',
+  -- The same on every row of one "add days to everyone", so a retry never adds twice.
+  batch text,
+  created_at timestamptz not null default now()
+);
+create index if not exists gym_plan_changes_gym_idx on gym_plan_changes (gym_id);
+create index if not exists gym_plan_changes_member_idx on gym_plan_changes (member_id);
+create index if not exists gym_plan_changes_membership_idx on gym_plan_changes (membership_id);
+
+-- Money the gym spent (rent, salary, electricity...).
+create table if not exists gym_expenses (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null references gyms (id) on delete cascade,
+  category text not null,
+  amount integer not null check (amount > 0),
+  mode text not null check (mode in ('cash', 'upi', 'card', 'bank')),
+  spent_on date not null,
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists gym_expenses_gym_spent_on_idx on gym_expenses (gym_id, spent_on);
+
+-- People who asked about joining and need a call back.
+create table if not exists gym_enquiries (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null references gyms (id) on delete cascade,
+  name text not null,
+  phone text not null,
+  note text not null default '',
+  follow_up_on date,
+  status text not null default 'open' check (status in ('open', 'joined', 'lost')),
+  created_at timestamptz not null default now()
+);
+create index if not exists gym_enquiries_gym_idx on gym_enquiries (gym_id);
+
+-- Added later: two more messages, for members who stopped coming and for birthdays.
+alter table gyms add column if not exists absent_tpl text not null default '';
+alter table gyms add column if not exists birthday_tpl text not null default '';
+-- Marking attendance is the gym's own choice (Settings). Off hides it everywhere.
+alter table gyms add column if not exists attendance_on boolean not null default false;
+alter table gym_reminders drop constraint if exists gym_reminders_kind_check;
+alter table gym_reminders add constraint gym_reminders_kind_check check (kind in ('expiring', 'expired', 'dues', 'receipt', 'absent', 'birthday'));
+
+alter table gym_attendance enable row level security;
+alter table gym_plan_changes enable row level security;
+alter table gym_expenses enable row level security;
+alter table gym_enquiries enable row level security;
 alter table gyms enable row level security;
 alter table gym_users enable row level security;
 alter table gym_plans enable row level security;

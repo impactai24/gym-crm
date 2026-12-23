@@ -36,12 +36,12 @@ const hash = (pw) => {
   return `scrypt$${salt.toString("base64")}$${scryptSync(pw, salt, 32).toString("base64")}`;
 };
 
-const db = { gyms: [], gym_users: [], gym_plans: [], gym_members: [], gym_memberships: [], gym_payments: [], gym_reminders: [] };
+const db = { gyms: [], gym_users: [], gym_plans: [], gym_members: [], gym_memberships: [], gym_payments: [], gym_reminders: [], gym_attendance: [], gym_plan_changes: [], gym_expenses: [], gym_enquiries: [] };
 
 function gym(name, extra) {
   const g = {
     id: randomUUID(), name, city: "", address: "", phone: "", whatsapp_phone: "", status: "active", paid_till: null, admin_notes: "",
-    reminder_days: 2, expiring_tpl: "", expired_tpl: "", dues_tpl: "", receipt_tpl: "", last_receipt_no: 0, created_at: ts(-200), ...extra,
+    reminder_days: 2, expiring_tpl: "", expired_tpl: "", dues_tpl: "", receipt_tpl: "", absent_tpl: "", birthday_tpl: "", attendance_on: false, last_receipt_no: 0, created_at: ts(-200), ...extra,
   };
   db.gyms.push(g);
   return g;
@@ -90,7 +90,7 @@ function ms(m, p, start, end, { qty = 1, final, fee = 0, kind = "new", paid = []
 const remind = (m, row, kind, on) => db.gym_reminders.push({ id: randomUUID(), gym_id: G.id, member_id: m.id, membership_id: row?.id ?? null, kind, sent_at: ts(on, 8), created_at: ts(on, 8) });
 
 // ================= Gym 1: every scenario =================
-G = gym("Iron Paradise Gym", { city: "Karnal", address: "Main Market, Sector 12", whatsapp_phone: "9812345678", paid_till: day(40), admin_notes: "₹500/month. Pays by UPI." });
+G = gym("Iron Paradise Gym", { city: "Karnal", address: "Main Market, Sector 12", whatsapp_phone: "9812345678", paid_till: day(40), admin_notes: "₹500/month. Pays by UPI.", attendance_on: true });
 login(G, "Ravi Arora", "9000000101", "iron-owner-1", { last_login_at: ts(-1, 9) });
 login(G, "Sonu (manager)", "9000000111", "iron-manager-1");
 const P = {
@@ -118,7 +118,7 @@ ms(sunita, P.m1, -70, -40, { paid: [[600, "cash", -70]] });
 const vikram = member("Vikram Singh", "9812300005", { gender: "male" });
 ms(vikram, P.m1, -20, 40, { qty: 2, final: 1100, paid: [[600, "cash", -20]] });
 // Yearly with admission fee, paid in two parts (this month and last).
-const neha = member("Neha Gupta", "9812300006", { gender: "female", joined_on: day(-45) });
+const neha = member("Neha Gupta", "9812300006", { gender: "female", dob: `1997${today.slice(4)}`, joined_on: day(-45) });
 ms(neha, P.m12, -45, 319, { fee: 500, paid: [[3000, "card", -45], [3000, "upi", 0]] });
 // Ends in 5 days: "expiring soon" but not yet time for the reminder.
 const karan = member("Karan Mehta", "9812300007", { gender: "male" });
@@ -144,6 +144,32 @@ remind(manish, manishMs, "expiring", -1);
 // Last month's payment for the report.
 const sahil = member("Sahil Arora", "9812300013", { gender: "male", joined_on: day(-40) });
 ms(sahil, P.m6, -40, 141, { final: 2800, paid: [[2800, "bank", -40]] });
+
+
+// Attendance for the last 45 days: Vikram stopped coming 9 days ago and Karan 4 days ago; the others come most days.
+const came = (m, days) => days.forEach((d) => db.gym_attendance.push({ id: randomUUID(), gym_id: G.id, member_id: m.id, day: day(d), created_at: ts(d, [6, 7, 7, 8, 18, 19][Math.abs(d * 7 + m.name.length) % 6]) }));
+const span = (from, to, skip) => Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((d) => d % skip !== 0);
+came(rahul, span(-28, -1, 6));
+came(priya, span(-45, -1, 4));
+came(vikram, span(-20, -9, 5));
+came(neha, span(-45, -1, 3));
+came(karan, span(-25, -4, 7));
+came(deepak, span(-45, -1, 5));
+came(manish, span(-29, -1, 6));
+came(sahil, span(-40, -2, 4));
+
+const expense = (category, amount, mode, on, note = "") => db.gym_expenses.push({ id: randomUUID(), gym_id: G.id, category, amount, mode, spent_on: day(on), note, created_at: ts(on, 11) });
+for (const back of [0, 30, 60]) {
+  expense("Rent", 1500, "bank", -back - 2);
+  expense("Electricity", 450 + back, "upi", -back - 5);
+}
+expense("Repair", 700, "cash", -12, "Treadmill belt");
+
+const enquiry = (name, phone, note, follow, on, status = "open") => db.gym_enquiries.push({ id: randomUUID(), gym_id: G.id, name, phone, note, follow_up_on: follow === null ? null : day(follow), status, created_at: ts(on, 12) });
+enquiry("Harsh Vohra", "9812400001", "Asked for 3 months, evening batch.", 0, -2);
+enquiry("Simran Kaur", "9812400002", "Will visit with her sister.", -1, -4);
+enquiry("Gaurav Jain", "9812400003", "", 4, -1);
+enquiry("Tarun Bedi", "9812400004", "Too far from home.", null, -20, "lost");
 
 // ================= Gym 2: small, subscription ends in 3 days; shares a member's number with gym 1 =================
 G = gym("FitZone Studio", { city: "Jaipur", whatsapp_phone: "9829000002", paid_till: day(3) });

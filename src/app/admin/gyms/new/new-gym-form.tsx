@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Store } from "lucide-react";
+import { CheckCircle2, Store } from "@/components/icons";
 import { createGymAction, openGymAction, type GymInput } from "@/lib/admin-actions";
-import { CARD, EYEBROW, FIELD, LABEL, ORANGE, PRIMARY, SECONDARY } from "@/lib/look";
+import { CARD, CTA, SECTION, FIELD, LABEL, PRIMARY, SECONDARY } from "@/lib/look";
 import { makePassword } from "@/lib/login-share";
 import { normalizePhone } from "@/lib/phone";
 import { Problem, useRun } from "@/components/dialog";
@@ -37,11 +37,11 @@ export default function NewGymForm({ paidPicks }: { paidPicks: { label: string; 
 
   if (done) {
     return (
-      <section className={`${CARD} p-5 sm:p-6`}>
+      <section className={`${CARD} p-4 sm:p-6`}>
         <p className="flex items-center gap-2 font-semibold text-good">
           <CheckCircle2 size={20} /> {done.gym} is added
         </p>
-        <p className="mt-1 text-[13px] text-slate-600">Send {done.name} their login. They sign in with their mobile number.</p>
+        <p className="mt-1 text-[14px] text-slate-600">Send {done.name} their login. They sign in with their mobile number.</p>
         <div className="mt-4">
           <ShareLogin name={done.name} gym={done.gym} phone={done.phone} password={done.password} />
         </div>
@@ -72,15 +72,15 @@ export default function NewGymForm({ paidPicks }: { paidPicks: { label: string; 
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4 pb-24 lg:pb-0">
-      <section className={`${CARD} p-5 sm:p-6`}>
-        <p className={EYEBROW}>Gym</p>
+      <section className={`${CARD} p-4 sm:p-6`}>
+        <p className={SECTION}>Gym</p>
         <div className="mt-4">
           <GymFields v={gym} set={(p) => setGym((g) => ({ ...g, ...p }))} paidPicks={paidPicks} />
         </div>
       </section>
 
-      <section className={`${CARD} p-5 sm:p-6`}>
-        <p className={EYEBROW}>Owner&apos;s login</p>
+      <section className={`${CARD} p-4 sm:p-6`}>
+        <p className={SECTION}>Owner&apos;s login</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="o-name" className={LABEL}>
@@ -94,7 +94,7 @@ export default function NewGymForm({ paidPicks }: { paidPicks: { label: string; 
             </label>
             <input id="o-phone" type="tel" inputMode="numeric" autoComplete="off" className={FIELD} value={owner.phone} onChange={(e) => setOwner({ ...owner, phone: e.target.value })} placeholder="10-digit number" required />
             {gym.whatsapp_phone && owner.phone !== gym.whatsapp_phone && (
-              <button type="button" className="mt-1.5 text-xs font-semibold text-accent-dim hover:underline" onClick={() => setOwner({ ...owner, phone: gym.whatsapp_phone })}>
+              <button type="button" className="mt-1.5 text-[13px] font-semibold text-accent-dim hover:underline" onClick={() => setOwner({ ...owner, phone: gym.whatsapp_phone })}>
                 Use the WhatsApp number
               </button>
             )}
@@ -106,8 +106,8 @@ export default function NewGymForm({ paidPicks }: { paidPicks: { label: string; 
       </section>
 
       <Problem message={error} />
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-navy/[0.06] bg-white/95 px-4 py-3 backdrop-blur pb-safe lg:static lg:border-0 lg:bg-transparent lg:p-0">
-        <button type="submit" disabled={busy} className={`${ORANGE} h-12 w-full text-base lg:w-auto`}>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white px-4 py-3 pb-safe lg:static lg:border-0 lg:bg-transparent lg:p-0">
+        <button type="submit" disabled={busy} className={`${CTA} h-12 w-full text-base lg:w-auto`}>
           {busy ? "Adding…" : "Add gym"}
         </button>
       </div>

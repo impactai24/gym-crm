@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { gymStore } from "./store";
 import { requireGym } from "./auth";
-import { daysLeftHinglish, diffDays, fmtDate, istDate } from "./dates";
+import { addDays, daysLeftHinglish, diffDays, fmtDate, istDate, todayIST } from "./dates";
 import { inr } from "./money";
 import { fmtPhone } from "./phone";
 import type { Status } from "./status";
@@ -10,11 +10,14 @@ import { fillTemplate, waLink } from "./whatsapp";
 import {
   DEFAULT_TEMPLATES,
   payModeLabel,
+  type Attendance,
+  type Enquiry,
   type Gym,
   type Member,
   type Membership,
   type Payment,
   type Plan,
+  type PlanChange,
   type Reminder,
   type ReminderKind,
 } from "./types";
@@ -29,23 +32,32 @@ export const EXPIRING_WINDOW = 7;
 /** Expired members stay on the reminder list for this many days, then they are treated as gone. */
 export const EXPIRED_FOLLOW_UP_DAYS = 30;
 
+/** Attendance is read for this many days back: enough to see who has stopped coming. */
+export const VISIT_WINDOW = 120;
+/** A member on a running plan who has not come for this many days is "not coming". */
+export const AWAY_DAYS = 3;
+
 /** One gym's data, read once per request. Only this gym's rows: gymStore filters every read by gym_id. */
 export const loadGym = cache(async (gymId: string) => {
   const db = gymStore(gymId);
-  const [plans, members, memberships, payments, reminders] = await Promise.all([
+  const today = todayIST();
+  const [plans, members, memberships, payments, reminders, visits, changes, enquiries] = await Promise.all([
     db.all<Plan>("gym_plans"),
     db.all<Member>("gym_members"),
     db.all<Membership>("gym_memberships"),
     db.all<Payment>("gym_payments"),
     db.all<Reminder>("gym_reminders"),
+    db.between<Attendance>("gym_attendance", "day", addDays(today, -VISIT_WINDOW), today),
+    db.all<PlanChange>("gym_plan_changes"),
+    db.all<Enquiry>("gym_enquiries"),
   ]);
-  return { plans, members, memberships, payments, reminders };
+  return { plans, members, memberships, payments, reminders, visits, changes, enquiries };
 });
 
 /** An empty message box means "use the standard wording". */
 export function withDefaults(gym: Gym): Gym {
   const out = { ...gym };
-  for (const k of ["expiring_tpl", "expired_tpl", "dues_tpl", "receipt_tpl"] as const) {
+  for (const k of ["expiring_tpl", "expired_tpl", "dues_tpl", "receipt_tpl", "absent_tpl", "birthday_tpl"] as const) {
     if (!out[k]?.trim()) out[k] = DEFAULT_TEMPLATES[k];
   }
   return out;
@@ -74,6 +86,14 @@ export interface MemberSummary {
   /** Last expiring/expired reminder sent for the latest membership. */
   lastRenewalReminder: Reminder | null;
   lastDuesReminder: Reminder | null;
+  lastAbsentReminder: Reminder | null;
+  /** The pause running today, if any. */
+  pause: PlanChange | null;
+  /** Came today. */
+  cameToday: boolean;
+  lastVisit: string | null;
+  /** Days since they last came; only counted while a plan is running and not paused. Null = not counted. */
+  daysAway: number | null;
 }
 
 export function viewMemberships(memberships: Membership[], payments: Payment[]): MembershipView[] {
@@ -102,6 +122,16 @@ export function summarize(data: GymData, today: string): MemberSummary[] {
     remindersBy.set(r.member_id, list);
   }
 
+  const lastVisitBy = new Map<string, string>();
+  // Before a gym's first marked day nobody can be "absent", so the count never starts earlier than that.
+  let firstDay = today;
+  for (const v of data.visits) {
+    if (v.day > (lastVisitBy.get(v.member_id) ?? "")) lastVisitBy.set(v.member_id, v.day);
+    if (v.day < firstDay) firstDay = v.day;
+  }
+  const pausesBy = new Map<string, PlanChange[]>();
+  for (const c of data.changes) if (c.kind === "pause") pausesBy.set(c.member_id, [...(pausesBy.get(c.member_id) ?? []), c]);
+
   return data.members.map((member) => {
     const memberships = (byMember.get(member.id) ?? []).sort(
       (a, b) => b.end_date.localeCompare(a.end_date) || b.created_at.localeCompare(a.created_at),
@@ -111,6 +141,19 @@ export function summarize(data: GymData, today: string): MemberSummary[] {
     let status: Status = "none";
     if (member.left_on) status = "left";
     else if (latest && daysLeft !== null) status = daysLeft < 0 ? "expired" : daysLeft <= EXPIRING_WINDOW ? "expiring" : "active";
+    const pauses = pausesBy.get(member.id) ?? [];
+    const pause = pauses.find((p) => p.from_date! <= today && p.to_date! >= today) ?? null;
+    const lastVisit = lastVisitBy.get(member.id) ?? null;
+    let daysAway: number | null = null;
+    const running = memberships.filter((m) => m.start_date <= today && m.end_date >= today);
+    if (!member.left_on && running.length && !pause && data.visits.length) {
+      // Counted from the last visit, or from when they could first have come: joining, the plan's start, the end of a pause.
+      // Plans renewed without a gap count as one, so a renewal does not hide someone who stopped coming.
+      let start = running.map((m) => m.start_date).sort()[0]!;
+      for (const m of memberships) if (m.start_date < start && addDays(m.end_date, 1) >= start) start = m.start_date;
+      const from = [lastVisit ?? "", lastVisit ? "" : member.joined_on, start, firstDay, ...pauses.filter((p) => p.to_date! < today).map((p) => p.to_date!)].sort().at(-1)!;
+      daysAway = Math.max(0, diffDays(from, today));
+    }
     const reminders = (remindersBy.get(member.id) ?? []).sort(newestFirst);
     return {
       member,
@@ -123,6 +166,11 @@ export function summarize(data: GymData, today: string): MemberSummary[] {
       lastRenewalReminder:
         (latest && reminders.find((r) => r.membership_id === latest.id && (r.kind === "expiring" || r.kind === "expired"))) || null,
       lastDuesReminder: reminders.find((r) => r.kind === "dues") ?? null,
+      lastAbsentReminder: reminders.find((r) => r.kind === "absent" && (!lastVisit || istDate(r.sent_at) >= lastVisit)) ?? null,
+      pause,
+      cameToday: lastVisit === today,
+      lastVisit,
+      daysAway,
     };
   });
 }
@@ -130,7 +178,9 @@ export function summarize(data: GymData, today: string): MemberSummary[] {
 /** Everything a page needs, for today (India time). */
 export async function getGym(today: string) {
   const { gym, session } = await requireGym();
-  const data = await loadGym(gym.id);
+  const loaded = await loadGym(gym.id);
+  // Attendance switched off in Settings: no screen sees any visits, so nobody is counted as absent.
+  const data = gym.attendance_on ? loaded : { ...loaded, visits: [] };
   const summaries = summarize(data, today);
   return { gym: withDefaults(gym), session, ...data, summaries };
 }
@@ -167,6 +217,20 @@ export function reminderQueue(summaries: MemberSummary[], gym: Gym, today: strin
   };
 }
 
+/** Members on a running plan who have stopped coming, longest away first. */
+export const notComing = (summaries: MemberSummary[]) =>
+  summaries.filter((s) => s.daysAway !== null && s.daysAway >= AWAY_DAYS).sort((a, b) => b.daysAway! - a.daysAway!);
+
+/** Members whose plan covers today (paused ones are not expected). */
+export const expectedToday = (summaries: MemberSummary[], today: string) =>
+  summaries.filter((s) => s.status !== "left" && !s.pause && s.memberships.some((m) => m.start_date <= today && m.end_date >= today));
+
+/** Whose birthday it is today. */
+export const birthdays = (summaries: MemberSummary[], today: string) => summaries.filter((s) => s.status !== "left" && s.member.dob?.slice(5) === today.slice(5));
+
+/** Open enquiries to call today, or that should have been called already. */
+export const enquiriesDue = (enquiries: Enquiry[], today: string) => enquiries.filter((e) => e.status === "open" && (!e.follow_up_on || e.follow_up_on <= today));
+
 function baseVars(s: MemberSummary, gym: Gym): Record<string, string> {
   const first = s.member.name.trim().split(/\s+/)[0] || s.member.name;
   return {
@@ -177,6 +241,7 @@ function baseVars(s: MemberSummary, gym: Gym): Record<string, string> {
     end_date: fmtDate(s.latest?.end_date),
     days_left: s.daysLeft === null ? "" : daysLeftHinglish(s.daysLeft),
     dues: inr(s.due),
+    days_away: s.daysAway === null ? "" : String(s.daysAway),
   };
 }
 
@@ -194,6 +259,6 @@ export function messageLink(kind: ReminderKind, s: MemberSummary, gym: Gym, paym
       end_date: fmtDate(m?.end_date ?? s.latest?.end_date),
     });
   }
-  const template = { expiring: gym.expiring_tpl, expired: gym.expired_tpl, dues: gym.dues_tpl, receipt: gym.receipt_tpl }[kind];
+  const template = { expiring: gym.expiring_tpl, expired: gym.expired_tpl, dues: gym.dues_tpl, receipt: gym.receipt_tpl, absent: gym.absent_tpl, birthday: gym.birthday_tpl }[kind];
   return waLink(s.member.phone, fillTemplate(template, vars));
 }

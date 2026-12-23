@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "@/components/icons";
 import { FIELD, HINT, LABEL } from "@/lib/look";
 import { makePassword } from "@/lib/login-share";
 
@@ -13,7 +13,7 @@ export function PasswordField({ id, value, onChange }: { id: string; value: stri
       </label>
       <div className="flex gap-2">
         <input id={id} className={`${FIELD} font-mono`} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} minLength={8} required />
-        <button type="button" onClick={() => onChange(makePassword())} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-[13px] font-semibold text-navy ring-1 ring-navy/10 hover:ring-navy/25">
+        <button type="button" onClick={() => onChange(makePassword())} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-[13px] font-semibold text-navy border border-line hover:ring-navy/25">
           <RefreshCw size={14} /> New
         </button>
       </div>

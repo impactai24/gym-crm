@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Tags, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "@/components/icons";
 import { deletePlanAction, savePlanAction, type PlanInput } from "@/lib/actions";
-import { CARD, FIELD, HINT, LABEL, PRIMARY, SMALL } from "@/lib/look";
+import { CARD, CTA, FIELD, HINT, LABEL, PRIMARY, SMALL, choice } from "@/lib/look";
 import { inr } from "@/lib/money";
 import type { Plan } from "@/lib/types";
+import { AddDaysToAll } from "@/components/change-plan";
+import { PlanPlate } from "@/components/art";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
-import { Empty, Pill } from "@/components/ui";
+import { Empty, Status } from "@/components/ui";
 
 const SUGGESTED: PlanInput[] = [
   { name: "1 Month", duration_value: 1, duration_unit: "month", price: 600, active: true },
@@ -16,17 +18,14 @@ const SUGGESTED: PlanInput[] = [
   { name: "12 Months", duration_value: 12, duration_unit: "month", price: 5500, active: true },
 ];
 
-const durationText = (p: Pick<Plan, "duration_value" | "duration_unit">) =>
-  `${p.duration_value} ${p.duration_unit === "day" ? (p.duration_value === 1 ? "day" : "days") : p.duration_value === 1 ? "month" : "months"}`;
-
-export default function PlansView({ plans, usage }: { plans: Plan[]; usage: Record<string, { sold: number; current: number }> }) {
+export default function PlansView({ plans, usage, running }: { plans: Plan[]; usage: Record<string, { sold: number; current: number }>; running: number }) {
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
   const { run, busy, error } = useRun();
 
   return (
     <>
       <div className="mb-4 flex justify-end">
-        <button type="button" className={PRIMARY} onClick={() => setEditing("new")}>
+        <button type="button" className={CTA} onClick={() => setEditing("new")}>
           <Plus size={16} /> Add plan
         </button>
       </div>
@@ -34,7 +33,7 @@ export default function PlansView({ plans, usage }: { plans: Plan[]; usage: Reco
       {plans.length === 0 ? (
         <section className={CARD}>
           <Empty
-            icon={Tags}
+            art="plans"
             title="No plans yet"
             sub="Add the plans you sell, or start with these common ones and change the prices."
             action={
@@ -56,20 +55,22 @@ export default function PlansView({ plans, usage }: { plans: Plan[]; usage: Reco
           {plans.map((p) => {
             const u = usage[p.id] ?? { sold: 0, current: 0 };
             return (
-              <section key={p.id} className={`${CARD} flex flex-col p-5 ${p.active ? "" : "opacity-60"}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-lg font-bold tracking-tight text-navy">{p.name}</h2>
-                    <p className="text-xs text-slate-500">{durationText(p)}</p>
+              <section key={p.id} className={`${CARD} flex flex-col p-4 sm:p-5`}>
+                <div className="flex flex-1 items-center gap-4">
+                  <PlanPlate value={p.duration_value} unit={p.duration_unit} off={!p.active} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h2 className="truncate font-display text-[18px] font-bold leading-tight text-navy">{p.name}</h2>
+                      <Status tone={p.active ? "good" : "plain"}>{p.active ? "On sale" : "Off"}</Status>
+                    </div>
+                    <p className={`font-display text-[26px] font-bold leading-tight ${p.active ? "text-ink" : "text-slate-500"}`}>{inr(p.price)}</p>
+                    {p.duration_unit === "month" && p.duration_value > 1 && <p className="text-[14px] text-slate-600">{inr(Math.round(p.price / p.duration_value))} a month</p>}
+                    <p className="text-[14px] text-slate-600">
+                      {u.current} active, sold {u.sold} time{u.sold === 1 ? "" : "s"}
+                    </p>
                   </div>
-                  {p.active ? <Pill tone="good">On sale</Pill> : <Pill>Off</Pill>}
                 </div>
-                <div className="mt-4 font-display text-[30px] font-bold leading-none tracking-[-0.03em] text-ink">{inr(p.price)}</div>
-                {p.duration_unit === "month" && p.duration_value > 1 && <p className="mt-1 text-xs text-slate-500">{inr(Math.round(p.price / p.duration_value))} a month</p>}
-                <p className="mt-3 text-xs text-slate-500">
-                  {u.current} active on this plan · sold {u.sold} time{u.sold === 1 ? "" : "s"}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-navy/[0.06] pt-4">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" className={SMALL} onClick={() => setEditing(p)}>
                     <Pencil size={13} /> Edit
                   </button>
@@ -86,6 +87,15 @@ export default function PlansView({ plans, usage }: { plans: Plan[]; usage: Reco
         </div>
       )}
       <Problem message={error} />
+      {running > 0 && (
+        <div className={`${CARD} mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}>
+          <div>
+            <h2 className="font-display text-[18px] font-bold leading-tight text-navy">Was the gym closed?</h2>
+            <p className="mt-0.5 text-[14px] text-slate-600">Give every member with a running plan the lost days back.</p>
+          </div>
+          <AddDaysToAll running={running} />
+        </div>
+      )}
       <p className={`${HINT} mt-4`}>Changing a price only affects new admissions and renewals; old receipts keep the price that was charged. A plan that members have used cannot be deleted, only turned off.</p>
 
       {editing && <PlanDialog plan={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
@@ -128,7 +138,7 @@ function PlanDialog({ plan, onClose }: { plan: Plan | null; onClose: () => void 
                 type="button"
                 onClick={() => setV({ ...v, duration_unit: u })}
                 aria-pressed={v.duration_unit === u}
-                className={`h-11 flex-1 rounded-xl text-[13px] font-semibold ring-1 ${v.duration_unit === u ? "bg-navy text-white ring-navy" : "bg-white text-navy/70 ring-navy/10"}`}
+                className={`${choice(v.duration_unit === u)} h-11 flex-1`}
               >
                 {u === "month" ? "Months" : "Days"}
               </button>
@@ -142,7 +152,7 @@ function PlanDialog({ plan, onClose }: { plan: Plan | null; onClose: () => void 
           <input id="p-price" inputMode="numeric" className={FIELD} value={String(v.price)} onChange={(e) => setV({ ...v, price: e.target.value.replace(/[^\d]/g, "") })} placeholder="600" />
         </div>
         <label className="col-span-2 flex items-center gap-2 text-[13px] text-navy">
-          <input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-4 accent-[#0284C7]" /> On sale (shows in admission and renewal)
+          <input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-4 accent-[#1B3FAB]" /> On sale (shows in admission and renewal)
         </label>
       </div>
       <Problem message={error} />

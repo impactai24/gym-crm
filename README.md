@@ -11,6 +11,10 @@ Each gym gets:
 - WhatsApp reminders and receipts, sent from the gym's own WhatsApp
 - fees-due tracking
 - payment reports with CSV export
+- change a running plan: add days, cut days, pause it, or move to another plan
+- attendance (optional, off until the owner turns it on in Settings) with a list of who has stopped coming
+- enquiries: people who asked about joining, with the day to call them
+- expenses, and a Reports page with profit, renewals, plans sold and busy hours
 
 Members are identified by their phone number, inside each gym. The same person can be a member of two gyms.
 
@@ -40,7 +44,7 @@ Sign in with `SUPER_ADMIN_PHONE` and `SUPER_ADMIN_PASSWORD`. The demo gyms' logi
 1. Create a project at supabase.com. The Mumbai (ap-south-1) region is closest for India.
 2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](supabase/schema.sql) and run it.
    - It creates the `gyms`, `gym_users` and `gym_*` tables, the `gym_stats` view and the private `gym-member-photos` storage bucket.
-   - It is safe to run again after an update.
+   - It is safe to run again after an update. **Run it again whenever this file changes**, or new screens will show an error.
 3. Open **Project Settings → API** and copy:
    - **Project URL** → `SUPABASE_URL`
    - **service_role key** → `SUPABASE_SERVICE_ROLE_KEY`
@@ -102,6 +106,15 @@ The gym list shows each gym's active members and this month's collection, with f
 - **Renewing early:** the new plan starts the day after the current one ends, so no days are lost. An expired member's renewal starts today.
 - **Discount:** each plan sale saves the normal price (plan price × how many) and the price actually charged. The difference is shown as "₹X off" on the member page, receipt and reports.
 - **Fees due:** price charged + admission fee − payments received. Part payments are allowed, and a payment can't go above what is due.
+- **Changing a running plan** (member page, *Change plan*):
+  - *Add days* and *Cut days* move the last day. Days already used can't be cut.
+  - *Pause* adds the paused days to the end. *End pause* early takes the unused ones back.
+  - *Other plan* keeps the start date and the money already paid; any difference shows as fees due.
+  - A renewal waiting behind the plan moves by the same number of days. Every change is listed on the member's page.
+  - **Plans → Add days to everyone** is for days the gym was closed.
+- **Attendance** is off for a new gym. The owner turns it on in **Settings**. Turning it off hides it everywhere and keeps the days already marked. *Not coming* means 3 days or more without a visit on a running plan that is not paused.
+- **Enquiries** move to *Joined* by themselves when that mobile number is admitted.
+- **Reports:** profit is money collected less expenses entered. *Plans renewed* counts plans that ended in the period and were followed by another.
 - **Status:**
   - *Active* or *Expiring* (7 days or fewer left)
   - *Expired*
@@ -130,13 +143,17 @@ src/
     (app)/                   one gym's screens, with the sidebar / phone tabs
       page.tsx               Home: tiles, reminders banner, renewals, fees due, latest payments
       members/               list + filters + CSV, new admission, member page
-      reminders/             today's WhatsApp list
+      attendance/            mark who came, who has not come (only when turned on)
+      enquiries/             people who asked about joining
+      expenses/              money spent
+      reports/               profit, renewals, plans sold, busy hours
+      reminders/             today's WhatsApp list and birthdays
       payments/              collections by date range + CSV
       plans/                 plans and prices
       settings/              gym details, reminder days, message templates, change password
     receipt/[id]/            printable receipt + send on WhatsApp
     api/photo/[id]/          member photos (signed-in gym only)
-    api/export/[kind]/       CSV downloads (members, payments)
+    api/export/[kind]/       CSV downloads (members, payments, expenses, attendance)
     manifest.ts, pwa-icon/   home-screen app icon and settings
   components/                shared UI: shell, dialogs, plan/payment fields, rows, photo picker
   lib/

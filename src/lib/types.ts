@@ -1,6 +1,6 @@
 export type DurationUnit = "day" | "month";
 export type PayMode = "cash" | "upi" | "card" | "bank";
-export type ReminderKind = "expiring" | "expired" | "dues" | "receipt";
+export type ReminderKind = "expiring" | "expired" | "dues" | "receipt" | "absent" | "birthday";
 export type Gender = "male" | "female" | "other" | "";
 
 export interface Plan {
@@ -67,6 +67,59 @@ export interface Reminder {
   created_at: string;
 }
 
+/** One visit: a member came on this day. At most one row per member per day. */
+export interface Attendance {
+  id: string;
+  member_id: string;
+  day: string;
+  created_at: string;
+}
+
+export type ChangeKind = "add" | "cut" | "pause" | "switch";
+
+/** A change made to a plan after it was sold, so it is always clear why the end date moved. */
+export interface PlanChange {
+  id: string;
+  member_id: string;
+  membership_id: string;
+  kind: ChangeKind;
+  /** Days added (+) or cut (-) from the end date. For a switch, how far the end date moved. */
+  days: number;
+  /** Pause only: first and last day of the pause. */
+  from_date: string | null;
+  to_date: string | null;
+  old_end: string;
+  new_end: string;
+  note: string;
+  /** Same value on every row of one "add days to everyone", so a retry never adds twice. */
+  batch: string | null;
+  created_at: string;
+}
+
+export interface Expense {
+  id: string;
+  category: string;
+  amount: number;
+  mode: PayMode;
+  spent_on: string;
+  note: string;
+  created_at: string;
+}
+export const EXPENSE_CATEGORIES = ["Rent", "Salary", "Electricity", "Equipment", "Repair", "Cleaning", "Marketing", "Other"];
+
+export type EnquiryStatus = "open" | "joined" | "lost";
+/** Someone who asked about joining but has not joined yet. */
+export interface Enquiry {
+  id: string;
+  name: string;
+  phone: string;
+  note: string;
+  /** The day to call them again. */
+  follow_up_on: string | null;
+  status: EnquiryStatus;
+  created_at: string;
+}
+
 export type GymStatus = "active" | "suspended";
 
 /** One gym on the platform. Added by the super admin; also holds that gym's own settings. */
@@ -90,6 +143,10 @@ export interface Gym {
   expired_tpl: string;
   dues_tpl: string;
   receipt_tpl: string;
+  absent_tpl: string;
+  birthday_tpl: string;
+  /** The gym chooses whether it marks attendance. Off hides every attendance screen; old marks are kept. */
+  attendance_on: boolean;
   /** Highest receipt number ever given (numbers are never reused, even after a delete). */
   last_receipt_no: number;
   created_at: string;
@@ -126,6 +183,8 @@ export const DEFAULT_TEMPLATES = {
   dues_tpl: "Namaste {name} ji 🙏\n{gym} mein aapki {dues} fees baaki hai.\nAgli visit par jama kar dein. Dhanyavaad!",
   receipt_tpl:
     "Namaste {name} ji 🙏\n{gym} – fees mil gayi ✅\nReceipt no. {receipt_no}\nAmount: {amount} ({mode}) on {paid_on}\nPlan: {plan}, valid till {end_date}\nBaaki: {dues}\nSampark: {gym_phone}\nDhanyavaad!",
+  absent_tpl: "Hi {name},\nWe have not seen you at {gym} for {days_away} days. Hope all is well.\nYour {plan} plan is running till {end_date}. Come back and keep your training going!",
+  birthday_tpl: "Happy birthday, {name}!\nWishing you a strong and healthy year.\nFrom everyone at {gym}",
 };
 
 /** Settings a new gym starts with. */
@@ -142,7 +201,10 @@ export const GYM_DEFAULTS = {
   expired_tpl: "",
   dues_tpl: "",
   receipt_tpl: "",
+  absent_tpl: "",
+  birthday_tpl: "",
+  attendance_on: false,
   last_receipt_no: 0,
 };
 
-export const TEMPLATE_FIELDS = ["{name}", "{gym}", "{gym_phone}", "{plan}", "{end_date}", "{days_left}", "{dues}", "{amount}", "{mode}", "{paid_on}", "{receipt_no}"];
+export const TEMPLATE_FIELDS = ["{name}", "{gym}", "{gym_phone}", "{plan}", "{end_date}", "{days_left}", "{days_away}", "{dues}", "{amount}", "{mode}", "{paid_on}", "{receipt_no}"];

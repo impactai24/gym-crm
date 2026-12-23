@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, KeyRound } from "lucide-react";
+import { CheckCircle2, KeyRound } from "@/components/icons";
 import { changePasswordAction } from "@/lib/actions";
-import { CARD, EYEBROW, HINT, LABEL, SECONDARY } from "@/lib/look";
+import { CARD, SECTION, HINT, LABEL, SECONDARY } from "@/lib/look";
 import { fmtPhone } from "@/lib/phone";
 import { Problem, useRun } from "@/components/dialog";
 import { PasswordInput } from "@/components/password-input";
@@ -26,10 +26,10 @@ export default function PasswordForm({ name, phone }: { name: string; phone: str
   }
 
   return (
-    <form onSubmit={submit} className={`${CARD} mt-4 p-5 sm:p-6`}>
-      <p className={EYEBROW}>Your login</p>
-      <p className="mt-2 text-[13px] text-slate-600">
-        {name} · signs in with <b className="text-navy">{fmtPhone(phone)}</b>
+    <form onSubmit={submit} className={`${CARD} mt-4 p-4 sm:p-6`}>
+      <p className={SECTION}>Your login</p>
+      <p className="mt-2 text-[14px] text-slate-600">
+        {name} signs in with <b className="text-navy">{fmtPhone(phone)}</b>
       </p>
       {/* Lets the phone's password manager link the new password to this number. */}
       <input type="text" name="username" autoComplete="username" value={phone} readOnly hidden />
@@ -53,7 +53,7 @@ export default function PasswordForm({ name, phone }: { name: string; phone: str
           <KeyRound size={15} /> {busy ? "Changing…" : "Change password"}
         </button>
         {done && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-good-bg px-3 py-1.5 text-[13px] font-semibold text-good">
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-good-bg px-3 py-1.5 text-[13px] font-semibold text-good">
             <CheckCircle2 size={15} /> Password changed
           </span>
         )}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, MessageCircle } from "lucide-react";
-import { SECONDARY } from "@/lib/look";
+import { Copy, WhatsApp } from "@/components/icons";
+import { SECONDARY, WHATSAPP_BIG } from "@/lib/look";
 import { loginMessage } from "@/lib/login-share";
 import { fmtPhone } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
@@ -13,17 +13,17 @@ export function ShareLogin({ name, gym, phone, password }: { name: string; gym: 
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/login`;
   const text = loginMessage({ name, gym, phone, password, url });
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-navy/10">
+    <div className="rounded-2xl bg-paper p-4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[14px]">
         <dt className="text-slate-500">Mobile</dt>
         <dd className="font-semibold text-navy">{fmtPhone(phone)}</dd>
         <dt className="text-slate-500">Password</dt>
         <dd className="font-mono text-[15px] font-semibold tracking-wide text-navy">{password}</dd>
       </dl>
-      <p className="mt-2 text-xs text-slate-500">Send it now: the password can&apos;t be shown again. You can always set a new one.</p>
+      <p className="mt-2 text-[13px] text-slate-500">Send it now: the password can&apos;t be shown again. You can always set a new one.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <a href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-white hover:bg-[#1ebe5b]">
-          <MessageCircle size={16} /> Send on WhatsApp
+        <a href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" className={`${WHATSAPP_BIG} h-11`}>
+          <WhatsApp size={16} /> Send on WhatsApp
         </a>
         <button
           type="button"
@@ -38,11 +38,11 @@ export function ShareLogin({ name, gym, phone, password }: { name: string; gym: 
         </button>
       </div>
       {copied === "no" && (
-        <p role="alert" className="mt-2 text-xs text-rose-700">
+        <p role="alert" className="mt-2 text-[13px] text-rose-700">
           Could not copy on this phone. Press and hold the message below to copy it.
         </p>
       )}
-      {copied === "no" && <p className="mt-2 select-all whitespace-pre-line rounded-xl bg-slate-50 p-3 text-[13px] text-slate-700">{text}</p>}
+      {copied === "no" && <p className="mt-2 select-all whitespace-pre-line rounded-xl bg-slate-50 p-3 text-[14px] text-slate-700">{text}</p>}
     </div>
   );
 }

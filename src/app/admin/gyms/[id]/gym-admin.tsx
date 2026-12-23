@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, MessageCircle, Pause, Pencil, Phone, Play, Plus, Trash2, UserX } from "lucide-react";
+import { KeyRound, WhatsApp, Pause, Pencil, Phone, Play, Plus, Trash2, UserX } from "@/components/icons";
 import {
   addLoginAction,
   deleteGymAction,
@@ -15,13 +15,13 @@ import {
   type GymInput,
 } from "@/lib/admin-actions";
 import { fmtDate } from "@/lib/dates";
-import { CARD, DANGER, EYEBROW, FIELD, LABEL, PRIMARY, SECONDARY, SMALL } from "@/lib/look";
+import { CARD, DANGER, SECTION, FIELD, LABEL, PRIMARY, SECONDARY, SMALL, WHATSAPP_BIG } from "@/lib/look";
 import { makePassword } from "@/lib/login-share";
 import { fmtPhone, normalizePhone } from "@/lib/phone";
 import { subscription } from "@/lib/subscription";
 import { waLink } from "@/lib/whatsapp";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
-import { Pill } from "@/components/ui";
+import { Status } from "@/components/ui";
 import { GymFields } from "../../gym-fields";
 import { PasswordField } from "../../password-field";
 import { ShareLogin } from "../../share-login";
@@ -45,13 +45,13 @@ function Subscription({ gym, today }: { gym: GymLite; today: string }) {
   const { run, busy, error } = useRun();
   const sub = subscription(gym.paid_till || null, today);
   return (
-    <section className={`${CARD} p-5`}>
-      <p className={EYEBROW}>Subscription</p>
+    <section className={`${CARD} p-4 sm:p-5`}>
+      <p className={SECTION}>Subscription</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="font-display text-2xl font-bold tracking-tight text-navy">{gym.paid_till ? fmtDate(gym.paid_till) : "No end date"}</span>
-        {gym.paid_till && <Pill tone={sub.tone}>{sub.due ? sub.label : "Paid"}</Pill>}
+        <span className="font-display text-[21px] font-bold text-navy">{gym.paid_till ? fmtDate(gym.paid_till) : "No end date"}</span>
+        {gym.paid_till && <Status tone={sub.tone}>{sub.due ? sub.label : "Paid"}</Status>}
       </div>
-      <p className="mt-1 text-xs text-slate-500">When the gym pays you, add the months here. It counts on from the current end date.</p>
+      <p className="mt-1 text-[13px] text-slate-500">When the gym pays you, add the months here. It counts on from the current end date.</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {[1, 3, 6, 12].map((m) => (
           <button key={m} type="button" disabled={busy} className={`${SECONDARY} h-11 px-0`} onClick={() => run(() => extendGymAction(gym.id, m))}>
@@ -75,9 +75,9 @@ function Details({ gym }: { gym: GymLite }) {
     ["Your notes", gym.admin_notes || "—"],
   ];
   return (
-    <section className={`${CARD} p-5`}>
+    <section className={`${CARD} p-4 sm:p-5`}>
       <div className="flex items-center justify-between">
-        <p className={EYEBROW}>Gym details</p>
+        <p className={SECTION}>Gym details</p>
         <button type="button" className={SMALL} onClick={() => setEditing(true)}>
           <Pencil size={13} /> Edit
         </button>
@@ -95,8 +95,8 @@ function Details({ gym }: { gym: GymLite }) {
           <a href={`tel:+91${gym.phone || gym.whatsapp_phone}`} className={`${SECONDARY} h-11`}>
             <Phone size={15} /> Call gym
           </a>
-          <a href={waLink(gym.whatsapp_phone, "")} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#25D366] text-sm font-semibold text-white hover:bg-[#1ebe5b]">
-            <MessageCircle size={15} /> WhatsApp
+          <a href={waLink(gym.whatsapp_phone, "")} target="_blank" rel="noopener noreferrer" className={`${WHATSAPP_BIG} h-11`}>
+            <WhatsApp size={15} /> WhatsApp
           </a>
         </div>
       )}
@@ -138,28 +138,28 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
   const [resetting, setResetting] = useState<Login | null>(null);
   const { run, error } = useRun();
   return (
-    <section className={`${CARD} p-5 lg:col-span-2`}>
+    <section className={`${CARD} p-4 sm:p-5 lg:col-span-2`}>
       <div className="flex items-center justify-between gap-2">
-        <p className={EYEBROW}>Logins · {logins.length}</p>
+        <p className={SECTION}>Logins <span className="ml-1 font-medium text-slate-500">{logins.length}</span></p>
         <button type="button" className={SMALL} onClick={() => setAdding(true)}>
           <Plus size={13} /> Add login
         </button>
       </div>
-      <p className="mt-1 text-xs text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym.</p>
-      <ul className="mt-3 divide-y divide-navy/[0.06]">
+      <p className="mt-1 text-[13px] text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym.</p>
+      <ul className="mt-3 divide-y divide-line">
         {logins.map((l) => (
           <li key={l.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 font-semibold text-navy">
                 {l.name}
-                {!l.active && <Pill tone="bad">Turned off</Pill>}
-                {l.locked && <Pill tone="warn">Locked: wrong password</Pill>}
+                {!l.active && <Status tone="bad">Turned off</Status>}
+                {l.locked && <Status tone="warn">Locked: wrong password</Status>}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 <a href={`tel:+91${l.phone}`} className="hover:text-accent-dim">
                   {fmtPhone(l.phone)}
                 </a>{" "}
-                · {l.lastLogin ? `last sign-in ${l.lastLogin}` : "never signed in"}
+                ({l.lastLogin ? `last sign-in ${l.lastLogin}` : "never signed in"})
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -266,9 +266,9 @@ function Danger({ gym }: { gym: GymLite }) {
   const { run, error } = useRun();
   const paused = gym.status === "suspended";
   return (
-    <section className={`${CARD} p-5 lg:col-span-2`}>
-      <p className={EYEBROW}>Pause or delete</p>
-      <p className="mt-1 text-[13px] text-slate-600">
+    <section className={`${CARD} p-4 sm:p-5 lg:col-span-2`}>
+      <p className={SECTION}>Pause or delete</p>
+      <p className="mt-1 text-[14px] text-slate-600">
         {paused
           ? "This gym is paused: its logins can't sign in. All its data is kept."
           : "Pausing stops this gym's logins from signing in (for example, when they stop paying). Nothing is deleted."}
@@ -321,7 +321,7 @@ function DeleteGym({ gym, onClose }: { gym: GymLite; onClose: () => void }) {
         </>
       }
     >
-      <p className="text-[13px] text-slate-600">
+      <p className="text-[14px] text-slate-600">
         All of <b>{gym.name}</b>&apos;s members, payments, photos, plans and logins will be deleted for ever. To only stop them using it, pause the gym instead.
       </p>
       <label htmlFor="d-name" className={`${LABEL} mt-4`}>

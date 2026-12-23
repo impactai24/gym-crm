@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
-import { FIELD, HINT, LABEL } from "@/lib/look";
+import { Minus, Plus } from "@/components/icons";
+import { FIELD, HINT, LABEL, choice } from "@/lib/look";
 import { planEnd, fmtDate } from "@/lib/dates";
 import { discountPercent, inr, toRupees } from "@/lib/money";
 import { PAY_MODES, type PayMode, type Plan } from "@/lib/types";
+import { PlanPlate } from "./art";
 import type { MembershipInput, PaymentInput } from "@/lib/actions";
 
 /*
@@ -106,7 +107,7 @@ export function MembershipFields({
 
   if (plans.length === 0) {
     return (
-      <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
+      <p className="rounded-xl bg-[#FDF3D3] px-4 py-3 text-sm text-[#5E3E00]">
         No plans yet. Add your plans (e.g. 1 Month ₹600) on the <a className="font-semibold underline" href="/plans">Plans</a> page first.
       </p>
     );
@@ -116,7 +117,7 @@ export function MembershipFields({
     <div className="space-y-5">
       <div>
         <span className={LABEL}>Plan</span>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Plan">
+        <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-2" role="radiogroup" aria-label="Plan">
           {plans.map((p) => {
             const on = p.id === form.plan_id;
             return (
@@ -126,19 +127,26 @@ export function MembershipFields({
                 role="radio"
                 aria-checked={on}
                 onClick={() => set({ plan_id: p.id, quantity: 1 })}
-                className={`rounded-xl px-3.5 py-2 text-left text-[13px] ring-1 transition ${
-                  on ? "bg-accent text-white ring-accent shadow-[0_8px_18px_-10px_rgba(2,132,199,0.8)]" : "bg-white text-navy ring-navy/10 hover:ring-navy/25"
-                }`}
+                className={`flex min-w-0 flex-col items-center rounded-2xl px-1 pb-2 pt-2 text-center transition-colors sm:w-[92px] ${on ? "bg-[#FFEBB0]" : "hover:bg-paper"}`}
               >
-                <span className="block font-semibold">{p.name}</span>
-                <span className={`block text-xs ${on ? "text-white/80" : "text-slate-500"}`}>{inr(p.price)}</span>
+                <span className="relative">
+                  <PlanPlate value={p.duration_value} unit={p.duration_unit} className="size-[60px]" />
+                  {on && (
+                    <svg viewBox="0 0 20 20" className="absolute -right-1 -top-1 size-5" aria-hidden="true">
+                      <circle cx="10" cy="10" r="9" fill="#17223B" stroke="#fff" strokeWidth="2" />
+                      <path d="m6 10.2 2.8 2.8 5-5.6" fill="none" stroke="#fff" strokeWidth="2" />
+                    </svg>
+                  )}
+                </span>
+                <span className="mt-1 w-full truncate text-[12px] font-medium text-slate-600">{p.name}</span>
+                <span className="text-[14px] font-bold leading-tight text-navy">{inr(p.price)}</span>
               </button>
             );
           })}
         </div>
         <div className="mt-3 flex items-center gap-3">
           <span className="text-[13px] font-semibold text-navy">How many times</span>
-          <div className="inline-flex items-center rounded-xl bg-white ring-1 ring-navy/10">
+          <div className="inline-flex items-center rounded-full border border-[#B9C2D0] bg-white">
             <button type="button" aria-label="One less" disabled={form.quantity <= 1} onClick={() => set({ quantity: form.quantity - 1 })} className="flex size-9 items-center justify-center text-navy/70 hover:text-navy disabled:opacity-30">
               <Minus size={16} />
             </button>
@@ -150,7 +158,7 @@ export function MembershipFields({
             </button>
           </div>
           {plan && form.quantity > 1 && (
-            <span className="text-xs text-slate-500">
+            <span className="text-[13px] text-slate-500">
               {plan.name} × {form.quantity} = {inr(list)}
             </span>
           )}
@@ -180,11 +188,11 @@ export function MembershipFields({
         </div>
         <div>
           <label htmlFor="ms-final" className={LABEL}>
-            Final price (after discount)
+            Final price
           </label>
           <input id="ms-final" inputMode="numeric" className={FIELD} value={form.final_price} onChange={(e) => set({ final_price: e.target.value.replace(/[^\d]/g, "") })} />
         </div>
-        <div className="col-span-2 -mt-1 min-h-5 text-xs">
+        <div className="col-span-2 -mt-1 min-h-5 text-[13px]">
           {Number.isNaN(final) ? (
             <span className="text-rose-600">Enter a whole amount.</span>
           ) : off > 0 ? (
@@ -208,10 +216,10 @@ export function MembershipFields({
         </div>
       )}
 
-      <div className="rounded-2xl bg-white p-4 ring-1 ring-navy/[0.06]">
+      <div className="rounded-2xl bg-paper p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] font-semibold text-navy">Total to pay</span>
-          <span className="font-display text-xl font-bold text-navy">{inr(payable)}</span>
+          <span className="font-display text-[18px] font-bold text-navy">{inr(payable)}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="col-span-2 sm:col-span-1">
@@ -226,7 +234,7 @@ export function MembershipFields({
                 value={form.amount}
                 onChange={(e) => set({ amount: e.target.value.replace(/[^\d]/g, ""), amountTouched: true })}
               />
-              <button type="button" onClick={() => set({ amount: String(payable), amountTouched: false })} className="shrink-0 rounded-xl bg-sky-50 px-3 text-xs font-semibold text-accent-dim ring-1 ring-sky-200 hover:bg-sky-100">
+              <button type="button" onClick={() => set({ amount: String(payable), amountTouched: false })} className="shrink-0 rounded-xl bg-accent-tint px-3 text-[13px] font-semibold text-accent-dim  hover:bg-[#D8E0F6]">
                 Full
               </button>
             </div>
@@ -246,20 +254,18 @@ export function MembershipFields({
               role="radio"
               aria-checked={form.mode === m.value}
               onClick={() => set({ mode: m.value })}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${
-                form.mode === m.value ? "bg-navy text-white ring-navy" : "bg-white text-navy/70 ring-navy/10 hover:ring-navy/25"
-              }`}
+              className={`${choice(form.mode === m.value)} h-9 px-3.5`}
             >
               {m.label}
             </button>
           ))}
         </div>
-        <p className={`mt-3 text-[13px] font-semibold ${balance > 0 ? "text-amber-700" : balance < 0 ? "text-rose-600" : "text-good"}`}>
+        <p className={`mt-3 text-[13px] font-semibold ${balance > 0 ? "text-[#8A5A00]" : balance < 0 ? "text-rose-600" : "text-good"}`}>
           {balance > 0
             ? `Balance ${inr(balance)} will show as due.`
             : balance < 0
               ? `Received is ${inr(-balance)} more than the total.`
-              : `Fully paid · valid till ${fmtDate(form.end_date)}`}
+              : `Fully paid, valid till ${fmtDate(form.end_date)}`}
         </p>
       </div>
 

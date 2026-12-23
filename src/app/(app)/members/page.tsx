@@ -1,4 +1,4 @@
-import { getGym, messageLink, renewalKind } from "@/lib/data";
+import { AWAY_DAYS, getGym, messageLink, renewalKind } from "@/lib/data";
 import { todayIST } from "@/lib/dates";
 import { PageHead } from "@/components/ui";
 import { duesLite, latestLite } from "@/components/member-rows";
@@ -22,11 +22,13 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
       dues: duesLite(s),
       renewal: kind ? { kind, href: messageLink(kind, s, gym), membershipId: s.latest?.id ?? null } : null,
       duesHref: s.due > 0 ? messageLink("dues", s, gym) : null,
+      pausedTill: s.pause?.to_date ?? null,
+      away: s.daysAway !== null && s.daysAway >= AWAY_DAYS ? s.daysAway : null,
     };
   });
   return (
     <>
-      <PageHead title="Members" sub={`${summaries.filter((s) => s.status !== "left").length} members · ${summaries.filter((s) => s.status === "left").length} left`} />
+      <PageHead title="Members" sub={`${summaries.filter((s) => s.status !== "left").length} members, ${summaries.filter((s) => s.status === "left").length} left`} />
       <MembersView rows={rows} plans={plans} today={today} initialQuery={q} initialStatus={status} />
     </>
   );

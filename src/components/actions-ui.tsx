@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { IndianRupee, MessageCircle, RefreshCw } from "lucide-react";
+import { IndianRupee, WhatsApp, RefreshCw } from "@/components/icons";
 import { addPaymentAction, logReminderAction, renewAction } from "@/lib/actions";
 import { addDays, fmtDate } from "@/lib/dates";
-import { SECONDARY, PRIMARY, SMALL, SMALL_PRIMARY, WHATSAPP, FIELD, LABEL } from "@/lib/look";
+import { SECONDARY, PRIMARY, ROW_COLLECT, ROW_RENEW, WHATSAPP, WHATSAPP_BIG, FIELD, LABEL, choice } from "@/lib/look";
 import { inr } from "@/lib/money";
 import { PAY_MODES, type PayMode, type Plan, type ReminderKind } from "@/lib/types";
 import { Dialog, DialogButtons, Problem, useRun } from "./dialog";
@@ -60,9 +60,9 @@ export function WhatsAppButton({
         setSent(true);
         void run(() => logReminderAction(memberId, membershipId, kind));
       }}
-      className={big ? WHATSAPP.replace("h-8", "h-10").replace("text-xs", "text-sm").replace("px-3", "px-4") : WHATSAPP}
+      className={big ? WHATSAPP_BIG : WHATSAPP}
     >
-      <MessageCircle size={big ? 16 : 14} />
+      <WhatsApp size={big ? 16 : 14} />
       {sent && sentLabel ? sentLabel : label}
     </a>
   );
@@ -90,8 +90,8 @@ export function RenewButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={small ? SMALL_PRIMARY : PRIMARY} onClick={() => setOpen(true)}>
-        <RefreshCw size={small ? 13 : 15} /> {label}
+      <button type="button" className={small ? ROW_RENEW : PRIMARY} onClick={() => setOpen(true)}>
+        <RefreshCw size={small ? 14 : 16} /> {label}
       </button>
       {open && <RenewDialog member={member} latest={latest} oldDue={oldDue} plans={plans} today={today} onClose={() => setOpen(false)} />}
     </>
@@ -125,7 +125,7 @@ function RenewDialog({ member, latest, oldDue, plans, today, onClose }: { member
       footer={<DialogButtons onClose={onClose} busy={busy} label="Renew & save payment" disabled={active.length === 0} />}
     >
       {oldDue > 0 && (
-        <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-800 ring-1 ring-amber-200">
+        <p className="mb-4 rounded-xl bg-[#FDF3D3] px-3 py-2 text-[13px] text-[#5E3E00]">
           {inr(oldDue)} is still due from earlier. Collect it separately with <b>Collect payment</b>.
         </p>
       )}
@@ -149,8 +149,8 @@ export function CollectButton({ member, dues, today, small = true }: { member: M
   if (dues.length === 0) return null;
   return (
     <>
-      <button type="button" className={small ? SMALL : SECONDARY} onClick={() => setOpen(true)}>
-        <IndianRupee size={small ? 13 : 15} /> Collect {inr(dues.reduce((n, d) => n + d.due, 0))}
+      <button type="button" className={small ? ROW_COLLECT : SECONDARY} onClick={() => setOpen(true)}>
+        <IndianRupee size={small ? 14 : 16} /> Collect {inr(dues.reduce((n, d) => n + d.due, 0))}
       </button>
       {open && <CollectDialog member={member} dues={dues} today={today} onClose={() => setOpen(false)} />}
     </>
@@ -181,7 +181,7 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
             <span className={LABEL}>For which plan</span>
             <div className="space-y-2">
               {dues.map((d) => (
-                <label key={d.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-2.5 ring-1 ring-navy/10 has-[:checked]:ring-2 has-[:checked]:ring-accent">
+                <label key={d.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-2.5 border border-line has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
                   <span className="flex items-center gap-2.5">
                     <input
                       type="radio"
@@ -191,22 +191,22 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
                         setMembershipId(d.id);
                         setAmount(String(d.due));
                       }}
-                      className="accent-[#0284C7]"
+                      className="accent-[#1B3FAB]"
                     />
                     <span>
                       <span className="block font-semibold text-navy">{d.plan_name}</span>
-                      <span className="block text-xs text-slate-500">till {fmtDate(d.end_date)}</span>
+                      <span className="block text-[13px] text-slate-500">till {fmtDate(d.end_date)}</span>
                     </span>
                   </span>
-                  <span className="font-semibold text-amber-700">{inr(d.due)} due</span>
+                  <span className="font-semibold text-[#8A5A00]">{inr(d.due)} due</span>
                 </label>
               ))}
             </div>
           </div>
         )}
         {dues.length === 1 && (
-          <p className="rounded-xl bg-white px-3.5 py-2.5 text-[13px] ring-1 ring-navy/10">
-            <b className="text-navy">{target.plan_name}</b> (till {fmtDate(target.end_date)}) — <b className="text-amber-700">{inr(target.due)} due</b>
+          <p className="rounded-xl bg-paper px-3.5 py-2.5 text-[14px]">
+            <b className="text-navy">{target.plan_name}</b> till {fmtDate(target.end_date)}: <b className="text-[#8A5A00]">{inr(target.due)} due</b>
           </p>
         )}
         <div className="grid grid-cols-2 gap-3">
@@ -231,7 +231,7 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
               role="radio"
               aria-checked={mode === m.value}
               onClick={() => setMode(m.value)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${mode === m.value ? "bg-navy text-white ring-navy" : "bg-white text-navy/70 ring-navy/10 hover:ring-navy/25"}`}
+              className={`${choice(mode === m.value)} h-10 px-3.5`}
             >
               {m.label}
             </button>

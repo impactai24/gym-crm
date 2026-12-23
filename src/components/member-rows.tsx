@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { Phone } from "lucide-react";
+import { Phone } from "@/components/icons";
 import { messageLink, renewalKind, type MemberSummary } from "@/lib/data";
 import { daysLeftLabel, fmtShort, istDate } from "@/lib/dates";
 import { inr } from "@/lib/money";
 import { fmtPhone } from "@/lib/phone";
 import type { Gym, Plan } from "@/lib/types";
 import { CollectButton, RenewButton, WhatsAppButton } from "./actions-ui";
-import { Avatar, Pill } from "./ui";
+import { ROW_NOTE } from "@/lib/look";
+import { Avatar, Status } from "./ui";
 
+/* From xl these rows sit in half-width panels, so they stack again as on a phone. */
 /* One member per row, with the buttons that act on them. The dashboard and the reminders page share these. */
 
 export const lite = (s: MemberSummary) => ({ id: s.member.id, name: s.member.name, phone: s.member.phone });
@@ -27,8 +29,8 @@ function Who({ s }: { s: MemberSummary }) {
         <Link href={`/members/${s.member.id}`} className="block truncate font-semibold text-slate-900 hover:text-accent-dim hover:underline">
           {s.member.name}
         </Link>
-        <a href={`tel:+91${s.member.phone}`} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-accent-dim">
-          <Phone size={11} /> {fmtPhone(s.member.phone)}
+        <a href={`tel:+91${s.member.phone}`} className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] text-slate-500 hover:text-accent-dim">
+          <Phone size={13} /> {fmtPhone(s.member.phone)}
         </a>
       </div>
     </div>
@@ -38,32 +40,32 @@ function Who({ s }: { s: MemberSummary }) {
 export function RenewalRow({ s, gym, plans, today }: { s: MemberSummary; gym: Gym; plans: Plan[]; today: string }) {
   const kind = renewalKind(s);
   const d = s.daysLeft ?? 0;
-  const tone = d < 0 ? "bad" : d <= 1 ? "orange" : "warn";
+  const tone = d < 0 ? "bad" : "warn";
   const reminded = s.lastRenewalReminder;
   return (
-    <li className="flex flex-col gap-3 border-b border-navy/[0.05] px-5 py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-3 border-b border-line px-4 py-3.5 sm:px-5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-stretch">
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <Who s={s} />
         <div className="shrink-0 text-right">
-          <Pill tone={tone}>{daysLeftLabel(d)}</Pill>
-          <div className="mt-1 text-xs text-slate-500">
-            {s.latest?.plan_name} · {fmtShort(s.latest?.end_date)}
+          <Status tone={tone}>{daysLeftLabel(d)}</Status>
+          <div className="mt-1 text-[13px] text-slate-500">
+            {s.latest?.plan_name}, {fmtShort(s.latest?.end_date)}
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:w-[300px] sm:justify-end">
-        {reminded && <span className="text-[11px] font-medium text-good">✓ Reminded {fmtShort(istDate(reminded.sent_at))}</span>}
+      <div className="flex flex-wrap items-center gap-2 sm:w-[340px] sm:justify-end xl:w-auto xl:justify-start">
         {kind && (
           <WhatsAppButton
             href={messageLink(kind, s, gym)}
             memberId={s.member.id}
             membershipId={s.latest?.id ?? null}
             kind={kind}
-            label={reminded ? "Again" : "Remind"}
+            label="Remind"
             sentLabel="Sent"
           />
         )}
         <RenewButton member={lite(s)} latest={latestLite(s)} oldDue={s.due} plans={plans} today={today} />
+        {reminded && <span className={ROW_NOTE}>Reminded {fmtShort(istDate(reminded.sent_at))}</span>}
       </div>
     </li>
   );
@@ -71,17 +73,18 @@ export function RenewalRow({ s, gym, plans, today }: { s: MemberSummary; gym: Gy
 
 export function DuesRow({ s, gym, today }: { s: MemberSummary; gym: Gym; today: string }) {
   return (
-    <li className="flex flex-col gap-3 border-b border-navy/[0.05] px-5 py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-3 border-b border-line px-4 py-3.5 sm:px-5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-stretch">
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <Who s={s} />
         <div className="shrink-0 text-right">
-          <div className="font-display text-[17px] font-bold text-amber-700">{inr(s.due)}</div>
-          <div className="text-xs text-slate-500">due{s.lastDuesReminder ? ` · reminded ${fmtShort(istDate(s.lastDuesReminder.sent_at))}` : ""}</div>
+          <div className="font-display text-[19px] font-bold leading-tight text-[#8A5A00]">{inr(s.due)}</div>
+          <div className="text-[13px] text-slate-500">due</div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:w-[300px] sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 sm:w-[340px] sm:justify-end xl:w-auto xl:justify-start">
         <WhatsAppButton href={messageLink("dues", s, gym)} memberId={s.member.id} membershipId={null} kind="dues" label="Remind" sentLabel="Sent" />
         <CollectButton member={lite(s)} dues={duesLite(s)} today={today} />
+        {s.lastDuesReminder && <span className={ROW_NOTE}>Reminded {fmtShort(istDate(s.lastDuesReminder.sent_at))}</span>}
       </div>
     </li>
   );

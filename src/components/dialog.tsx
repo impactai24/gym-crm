@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 import { PLAIN, PRIMARY } from "@/lib/look";
 import type { Result } from "@/lib/actions";
 
@@ -36,7 +36,7 @@ export function Dialog({
   }, [onClose]);
   const Box = onSubmit ? "form" : "div";
   return (
-    <div className="dialog-overlay fixed inset-0 z-50 flex items-end justify-center bg-navy/40 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="dialog-overlay fixed inset-0 z-50 flex items-end justify-center bg-navy/60 sm:items-center sm:p-4" onMouseDown={onClose}>
       <Box
         onSubmit={onSubmit}
         onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
@@ -44,19 +44,19 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         noValidate
-        className={`dialog-card flex max-h-[94dvh] w-full ${wide ? "max-w-2xl" : "max-w-lg"} flex-col overflow-hidden rounded-t-[28px] bg-paper-soft shadow-[0_30px_80px_-30px_rgba(16,42,67,0.5)] sm:rounded-[28px]`}
+        className={`dialog-card flex max-h-[94dvh] w-full ${wide ? "max-w-2xl" : "max-w-lg"} flex-col overflow-hidden rounded-t-[24px] bg-white sm:rounded-[20px]`}
       >
-        <div className="flex items-start justify-between gap-3 px-6 pb-2 pt-5">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-navy">{title}</h2>
+            <h2 className="font-display text-[21px] font-bold leading-tight text-navy">{title}</h2>
             {sub && <div className="mt-0.5 text-sm text-slate-500">{sub}</div>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-navy/70 ring-1 ring-navy/10 hover:text-navy">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-9 shrink-0 items-center justify-center rounded-full text-navy hover:bg-navy/[0.06]">
             <X size={18} />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 pb-6 pt-3">{children}</div>
-        {footer && <div className="pb-safe flex flex-wrap justify-end gap-2 border-t border-navy/[0.06] bg-white/70 px-6 py-4">{footer}</div>}
+        <div className="overflow-y-auto px-5 py-5">{children}</div>
+        {footer && <div className="pb-safe flex flex-wrap justify-end gap-2 border-t border-line bg-white px-5 py-3">{footer}</div>}
       </Box>
     </div>
   );
@@ -139,9 +139,9 @@ export function ConfirmButton({
     );
   }
   // Thumb-sized on touch screens: a wrong tap here deletes something.
-  const size = "inline-flex h-7 items-center rounded-lg px-2.5 font-semibold [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:px-3.5 [@media(pointer:coarse)]:text-[13px]";
+  const size = "inline-flex h-7 items-center rounded-full px-2.5 font-semibold [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:px-3.5 [@media(pointer:coarse)]:text-[13px]";
   return (
-    <span className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800 ring-1 ring-rose-200">
+    <span className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 px-2.5 py-1.5 text-[13px] text-rose-800 border border-rose-200">
       <span>{question}</span>
       <button
         type="button"

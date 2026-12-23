@@ -58,6 +58,10 @@ const SHORT = fmt({ day: "numeric", month: "short" });
 export const fmtDate = (iso?: string | null) => (iso ? LONG.format(toDate(iso)) : "—");
 export const fmtShort = (iso?: string | null) => (iso ? SHORT.format(toDate(iso)) : "—");
 
+const DAY = fmt({ weekday: "long", day: "numeric", month: "long" });
+/** "Wednesday 23 December" */
+export const fmtDay = (iso: string) => DAY.format(toDate(iso)).replace(",", "");
+
 export function fmtDateTime(ts: string): string {
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",

@@ -17,8 +17,8 @@ import type { Gym, GymUser } from "./types";
  * matches nothing. Only the super admin code uses the gyms / gym_users functions further down.
  */
 
-export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders";
-const GYM_TABLES: GymTable[] = ["gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
+export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries";
+const GYM_TABLES: GymTable[] = ["gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
 type Table = GymTable | "gyms" | "gym_users";
 type Row = { id: string; created_at: string } & Record<string, unknown>;
 type Where = Record<string, string>;
@@ -87,6 +87,7 @@ const UNIQUE: Partial<Record<Table, string[][]>> = {
   gym_users: [["phone"]],
   gym_members: [["gym_id", "phone"]],
   gym_payments: [["gym_id", "receipt_no"]],
+  gym_attendance: [["gym_id", "member_id", "day"]],
 };
 function checkUnique(rows: Row[], table: Table, row: Row) {
   for (const cols of UNIQUE[table] ?? []) {
@@ -96,8 +97,15 @@ function checkUnique(rows: Row[], table: Table, row: Row) {
 
 // ---------------- generic, always with a filter ----------------
 
+/** A date column between two days, both included. */
+export interface Between {
+  column: string;
+  from: string;
+  to: string;
+}
+
 /** Rows matching `where`, oldest first. Read in pages of 1000 so a big gym is never cut off. */
-async function select<T>(table: Table, where: Where): Promise<T[]> {
+async function select<T>(table: Table, where: Where, between?: Between): Promise<T[]> {
   if (!idsOk(where)) return [];
   const s = supabase();
   if (s) {
@@ -105,6 +113,7 @@ async function select<T>(table: Table, where: Where): Promise<T[]> {
     for (let from = 0; ; from += 1000) {
       let q = s.from(table).select("*");
       for (const [k, v] of Object.entries(where)) q = q.eq(k, v);
+      if (between) q = q.gte(between.column, between.from).lte(between.column, between.to);
       const { data, error } = await q.order("created_at", { ascending: true }).order("id").range(from, from + 999);
       if (error) dbError(table, error);
       out.push(...((data ?? []) as Row[]));
@@ -112,7 +121,9 @@ async function select<T>(table: Table, where: Where): Promise<T[]> {
     }
     return out as T[];
   }
-  return ((await readLocal())[table] ?? []).filter((r) => matches(r, where)) as T[];
+  return ((await readLocal())[table] ?? []).filter(
+    (r) => matches(r, where) && (!between || ((r[between.column] as string) >= between.from && (r[between.column] as string) <= between.to)),
+  ) as T[];
 }
 
 async function insertRow<T>(table: Table, row: Record<string, unknown>): Promise<T> {
@@ -213,6 +224,8 @@ export function gymStore(gymId: string) {
   const scope = { gym_id: gymId };
   return {
     all: <T>(table: GymTable) => select<T>(table, scope),
+    /** Only the rows whose date column falls in a period (attendance grows by the day, so it is never read whole). */
+    between: <T>(table: GymTable, column: string, from: string, to: string) => select<T>(table, scope, { column, from, to }),
     insert: <T>(table: GymTable, row: Record<string, unknown>) => insertRow<T>(table, { ...row, gym_id: gymId }),
     async update<T>(table: GymTable, id: string, patch: Record<string, unknown>): Promise<T> {
       const row = await updateRow<T>(table, { id, ...scope }, patch);

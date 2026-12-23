@@ -1,6 +1,6 @@
 "use client";
 
-import { FIELD, HINT, LABEL } from "@/lib/look";
+import { FIELD, HINT, LABEL, choice } from "@/lib/look";
 import type { MemberInput } from "@/lib/actions";
 
 /** Name, phone and other details: the admission form and "Edit details" share these. */
@@ -18,7 +18,7 @@ export function MemberFields({ value, set, phoneNote }: { value: MemberInput; se
           Mobile number <span className="text-rose-500">*</span>
         </label>
         <div className="flex">
-          <span className="flex items-center rounded-l-xl border border-r-0 border-navy/10 bg-slate-50 px-3 text-sm text-slate-500">+91</span>
+          <span className="flex items-center rounded-l-xl border border-r-0 border-[#B9C2D0] bg-slate-50 px-3 text-sm text-slate-500">+91</span>
           <input
             id="m-phone"
             inputMode="tel"
@@ -47,7 +47,7 @@ export function MemberFields({ value, set, phoneNote }: { value: MemberInput; se
               role="radio"
               aria-checked={value.gender === v}
               onClick={() => set({ gender: value.gender === v ? "" : v })}
-              className={`h-11 flex-1 rounded-xl text-[13px] font-semibold ring-1 transition ${value.gender === v ? "bg-navy text-white ring-navy" : "bg-white text-navy/70 ring-navy/10 hover:ring-navy/25"}`}
+              className={`${choice(value.gender === v)} h-11 flex-1`}
             >
               {l}
             </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type InputHTMLAttributes } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "@/components/icons";
 import { FIELD } from "@/lib/look";
 
 /** A password box with an eye button: on a phone it is easy to mistype what you cannot see. */
@@ -15,7 +15,7 @@ export function PasswordInput({ className = "", ...rest }: Omit<InputHTMLAttribu
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? "Hide password" : "Show password"}
         aria-pressed={shown}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-400 hover:text-navy"
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-navy"
       >
         {shown ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>

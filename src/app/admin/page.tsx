@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AlarmClock, Building2, IndianRupee, Search, Users } from "lucide-react";
-import { Empty, PageHead, Pill, Tile } from "@/components/ui";
+import { Search } from "@/components/icons";
+import { Empty, PageHead, Status, Figure, Figures } from "@/components/ui";
 import { requireSuper } from "@/lib/auth";
 import { fmtShort, todayIST } from "@/lib/dates";
-import { CARD, FIELD, ORANGE } from "@/lib/look";
+import { CARD, FIELD, PRIMARY, TABS, tab } from "@/lib/look";
 import { inr } from "@/lib/money";
 import { fmtPhone } from "@/lib/phone";
 import { allUsers, gymStats, listGyms } from "@/lib/store";
@@ -55,22 +55,22 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHead title="Gyms" sub={`${count.active} active · ${count.suspended} paused`} />
+      <PageHead title="Gyms" sub={`${count.active} active, ${count.suspended} paused`} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Gyms" value={count.all} sub={`${count.active} active`} icon={Building2} tone="brand" href="/admin?f=all" />
-        <Tile label="Subscription due" value={count.due} sub="Ending or ended" icon={AlarmClock} tone={count.due ? "warn" : "plain"} href="/admin?f=due" />
-        <Tile label="Active members" value={activeMembers} sub="Across all gyms" icon={Users} tone="good" />
-        <Tile label="Gyms collected" value={inr(month)} sub="This month, all gyms" icon={IndianRupee} />
-      </div>
+      <Figures cols="grid-cols-2 lg:grid-cols-4">
+        <Figure label="Gyms" value={count.all} sub={`${count.active} active`} href="/admin?f=all" />
+        <Figure label="Subscription due" value={count.due} sub="Ending or ended" tone={count.due ? "warn" : "plain"} href="/admin?f=due" />
+        <Figure label="Active members" value={activeMembers} sub="Across all gyms" />
+        <Figure label="Gyms collected" value={inr(month)} sub="This month, all gyms" />
+      </Figures>
 
       <form action="/admin" className="relative mt-5">
-        <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input name="q" defaultValue={q} className={`${FIELD} h-12 pl-10`} placeholder="Search gym, city, owner or phone" aria-label="Search gyms" />
+        <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+        <input name="q" defaultValue={q} className={`${FIELD} h-12 !rounded-full pl-10`} placeholder="Search gym, city, owner or phone" aria-label="Search gyms" />
         {f !== "all" && <input type="hidden" name="f" value={f} />}
       </form>
 
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="tablist" aria-label="Filter gyms">
+      <div className={`${TABS} mt-2`} role="tablist" aria-label="Filter gyms">
         {FILTERS.map((x) => {
           const on = f === x.key;
           const href = `/admin?f=${x.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
@@ -80,10 +80,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               href={href}
               role="tab"
               aria-selected={on}
-              className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold ring-1 transition ${on ? "bg-navy text-white ring-navy" : "bg-white text-slate-600 ring-navy/10 hover:ring-navy/25"}`}
+              className={tab(on)}
             >
               {x.label}
-              <span className={`rounded-full px-1.5 text-[11px] ${on ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{count[x.key]}</span>
+              <span className="font-normal text-slate-500">{count[x.key]}</span>
             </Link>
           );
         })}
@@ -92,44 +92,44 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       {shown.length === 0 ? (
         <div className={`${CARD} mt-4`}>
           <Empty
-            icon={Building2}
+            art={rows.length === 0 ? "gyms" : "search"}
             title={rows.length === 0 ? "No gyms yet" : "No gyms match"}
             sub={rows.length === 0 ? "Add the first gym with its owner's login. They can sign in straight away." : "Try another search or filter."}
-            action={rows.length === 0 ? <Link href="/admin/gyms/new" className={ORANGE}>Add gym</Link> : undefined}
+            action={rows.length === 0 ? <Link href="/admin/gyms/new" className={PRIMARY}>Add gym</Link> : undefined}
           />
         </div>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map(({ g, st, sub, owner: o }) => (
             <li key={g.id}>
-              <Link href={`/admin/gyms/${g.id}`} className={`${CARD} block p-4 transition hover:-translate-y-px hover:shadow-[0_18px_40px_-20px_rgba(16,42,67,0.3)]`}>
+              <Link href={`/admin/gyms/${g.id}`} className={`${CARD} block p-4 hover:border-accent`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-display text-[17px] font-bold tracking-tight text-navy">{g.name}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      {[g.city, `added ${fmtShort(g.created_at.slice(0, 10))}`].filter(Boolean).join(" · ")}
+                    <p className="truncate font-display text-[18px] font-bold leading-tight text-navy">{g.name}</p>
+                    <p className="truncate text-[13px] text-slate-500">
+                      {[g.city, `added ${fmtShort(g.created_at.slice(0, 10))}`].filter(Boolean).join(", ")}
                     </p>
                   </div>
-                  {g.status === "suspended" ? <Pill tone="bad">Paused</Pill> : <Pill tone={sub.tone}>{sub.label}</Pill>}
+                  {g.status === "suspended" ? <Status tone="bad">Paused</Status> : <Status tone={sub.tone}>{sub.label}</Status>}
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-paper px-3 py-2.5 text-center">
+                <div className="mt-3 grid grid-cols-3 gap-3">
                   <div>
-                    <div className="font-display text-lg font-bold text-good">{st?.active_members ?? 0}</div>
-                    <div className="text-[11px] text-slate-500">Active</div>
+                    <div className="font-display text-[20px] font-bold leading-tight text-good">{st?.active_members ?? 0}</div>
+                    <div className="text-[13px] text-slate-600">Active</div>
                   </div>
                   <div>
-                    <div className="font-display text-lg font-bold text-navy">{st?.members ?? 0}</div>
-                    <div className="text-[11px] text-slate-500">Members</div>
+                    <div className="font-display text-[20px] font-bold leading-tight text-navy">{st?.members ?? 0}</div>
+                    <div className="text-[13px] text-slate-600">Members</div>
                   </div>
                   <div>
-                    <div className="truncate font-display text-lg font-bold text-navy">{inr(st?.month_collection ?? 0)}</div>
-                    <div className="text-[11px] text-slate-500">This month</div>
+                    <div className="truncate font-display text-[20px] font-bold leading-tight text-navy">{inr(st?.month_collection ?? 0)}</div>
+                    <div className="text-[13px] text-slate-600">This month</div>
                   </div>
                 </div>
-                <p className="mt-2.5 truncate text-xs text-slate-500">
+                <p className="mt-2.5 truncate text-[13px] text-slate-500">
                   {o ? (
                     <>
-                      Owner: <span className="font-semibold text-slate-700">{o.name}</span> · {fmtPhone(o.phone)}
+                      Owner: <span className="font-semibold text-slate-700">{o.name}</span>, {fmtPhone(o.phone)}
                     </>
                   ) : (
                     "No login yet"

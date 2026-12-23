@@ -3,6 +3,7 @@ import { getGym } from "@/lib/data";
 import { todayIST } from "@/lib/dates";
 import { storageLabel } from "@/lib/store";
 import SettingsForm from "./settings-form";
+import AttendanceSwitch from "./attendance-switch";
 import PasswordForm from "./password-form";
 
 export const metadata = { title: "Settings" };
@@ -13,6 +14,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHead title="Settings" sub="Gym details, when reminders go out, and the WhatsApp message wording." />
+      <AttendanceSwitch on={Boolean(gym.attendance_on)} />
       <SettingsForm
         gym={{
           name: gym.name,
@@ -24,6 +26,8 @@ export default async function SettingsPage() {
           expired_tpl: gym.expired_tpl,
           dues_tpl: gym.dues_tpl,
           receipt_tpl: gym.receipt_tpl,
+          absent_tpl: gym.absent_tpl,
+          birthday_tpl: gym.birthday_tpl,
         }}
         storage={session.kind === "super" ? storageLabel() : null}
       />
