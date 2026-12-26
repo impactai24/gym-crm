@@ -2,7 +2,7 @@
 // Local trial only: it refuses to run when Supabase keys are set, so real data is never touched.
 //   npm run seed           -> replaces .data/gym.json with demo data
 //
-// Demo logins (test values for this local file only; the super admin is SUPER_ADMIN_PHONE in .env.local):
+// Demo logins (test values for this local file only; the super admin is SUPER_ADMIN_EMAIL in .env.local):
 //   Iron Paradise Gym  owner   9000000101 / iron-owner-1
 //                      manager 9000000111 / iron-manager-1
 //   FitZone Studio     owner   9000000102 / fitzone-owner-1

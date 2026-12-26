@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getSession, hashPassword, isSuper, isSuperPhone, setOpenGym } from "./auth";
+import { getSession, hashPassword, isSuper, setOpenGym } from "./auth";
 import { bad, cleanPassword, Invalid, text } from "./checks";
 import { addDays, isIsoDate, planEnd, todayIST } from "./dates";
 import { isValidPhone, normalizePhone } from "./phone";
@@ -71,7 +71,6 @@ async function cleanLogin(input: LoginInput) {
   const name = text(input.name, 80);
   if (!name) bad("Enter the person's name.");
   const p = phone(input.phone, "Login mobile number");
-  if (isSuperPhone(p)) bad("This is the super admin's number. Use another number for the gym login.");
   const taken = await findUserByPhone(p);
   if (taken) {
     const g = await getGymRow(taken.gym_id);

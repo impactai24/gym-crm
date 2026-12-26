@@ -230,6 +230,15 @@ select
 from gyms g;
 revoke all on gym_stats from anon, authenticated;
 
+-- Only the website's server may use these tables. New Supabase projects no longer give access to
+-- new tables by themselves, so the server's role gets it here and the public roles are shut out.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on gyms, gym_users, gym_plans, gym_members, gym_memberships, gym_payments, gym_reminders,
+  gym_attendance, gym_plan_changes, gym_expenses, gym_enquiries to service_role;
+grant select on gym_stats to service_role;
+revoke all on gyms, gym_users, gym_plans, gym_members, gym_memberships, gym_payments, gym_reminders,
+  gym_attendance, gym_plan_changes, gym_expenses, gym_enquiries from anon, authenticated;
+
 -- Private bucket for member photos, one folder per gym (served through the website after login, never public).
 insert into storage.buckets (id, name, public)
 values ('gym-member-photos', 'gym-member-photos', false)

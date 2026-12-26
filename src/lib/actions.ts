@@ -8,7 +8,7 @@ import {
   currentGym,
   getSession,
   hashPassword,
-  isSuperPhone,
+  isSuperEmail,
   signInSuper,
   signInUser,
   signOut,
@@ -87,7 +87,7 @@ function date(v: unknown, label: string, { min = "2000-01-01", max = "2100-12-31
 const LOCK_AFTER = 5;
 const LOCK_MINUTES = 15;
 // One answer for a wrong password, an unknown number and a locked login, so it never tells which numbers have a login.
-const WRONG = `Wrong mobile number or password. After ${LOCK_AFTER} wrong tries, sign-in is locked for ${LOCK_MINUTES} minutes.`;
+const WRONG = `Wrong mobile number, email or password. After ${LOCK_AFTER} wrong tries, sign-in is locked for ${LOCK_MINUTES} minutes.`;
 // The super admin is not a database row, so their wrong tries are counted here (per server instance).
 let superFails = { count: 0, until: 0 };
 let dummyHash: Promise<string> | null = null;
@@ -96,19 +96,20 @@ const pretendCheck = async (password: string) => void (await verifyPassword(pass
 
 export interface LoginState {
   error: string;
-  /** Kept so the number stays typed in after a wrong password. */
-  phone: string;
+  /** Kept so the mobile number or email stays typed in after a wrong password. */
+  login: string;
 }
 
 export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const typed = String(form.get("phone") ?? "").slice(0, 20);
-  const fail = (error: string): LoginState => ({ error, phone: typed });
+  const typed = String(form.get("login") ?? "").trim().slice(0, 254);
+  const fail = (error: string): LoginState => ({ error, login: typed });
   if (authProblem()) return fail("The server is not set up yet. Ask your Gym Manager admin.");
-  const phone = normalizePhone(form.get("phone"));
   const password = String(form.get("password") ?? "").slice(0, 200);
-  if (!isValidPhone(phone) || !password) return fail("Enter your 10-digit mobile number and password.");
+  const isEmail = typed.includes("@");
+  const phone = isEmail ? "" : normalizePhone(typed);
+  if ((!isEmail && !isValidPhone(phone)) || !password) return fail("Enter your 10-digit mobile number (or email) and password.");
 
-  if (isSuperPhone(phone)) {
+  if (isSuperEmail(typed)) {
     if (superFails.until > Date.now()) {
       await pretendCheck(password);
       return fail(WRONG);
@@ -126,7 +127,8 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     redirect("/admin");
   }
 
-  const user = await findUserByPhone(phone);
+  // Only the super admin signs in with an email; gym logins use their mobile number.
+  const user = isEmail ? null : await findUserByPhone(phone);
   if (!user || (user.locked_until && Date.parse(user.locked_until) > Date.now())) {
     await pretendCheck(password);
     return fail(WRONG);

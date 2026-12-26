@@ -30,12 +30,12 @@ Without Supabase keys, the app keeps its data in `.data/gym.json` and photos in 
 
 ```bash
 npm install
-cp .env.example .env.local      # then set SUPER_ADMIN_PHONE and SUPER_ADMIN_PASSWORD
+cp .env.example .env.local      # then set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD
 npm run seed                    # optional: 3 demo gyms so every screen has something to show
 npm run dev                     # open http://localhost:3000
 ```
 
-Sign in with `SUPER_ADMIN_PHONE` and `SUPER_ADMIN_PASSWORD`. The demo gyms' logins are listed at the top of [`scripts/seed.mjs`](scripts/seed.mjs).
+Sign in with `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`. The demo gyms' logins are listed at the top of [`scripts/seed.mjs`](scripts/seed.mjs).
 
 `npm run seed` replaces `.data/gym.json`. It refuses to run when Supabase keys are set, so it can never touch real data.
 
@@ -61,7 +61,7 @@ Row Level Security is on with no policies, so the tables can't be reached with t
 
 | Name | Value |
 | --- | --- |
-| `SUPER_ADMIN_PHONE` | your mobile number (you sign in with it) |
+| `SUPER_ADMIN_EMAIL` | your email address (you sign in with it) |
 | `SUPER_ADMIN_PASSWORD` | your password (use a long one) |
 | `SESSION_SECRET` | required: a random value of 32+ characters, e.g. from `openssl rand -hex 32` |
 | `SUPABASE_URL` | from step 2 |
@@ -95,7 +95,7 @@ The gym list shows each gym's active members and this month's collection, with f
 
 ## 5. Signing in
 
-- Everyone signs in with **mobile number + password**.
+- The super admin signs in with **email + password**. Gym logins use **mobile number + password**.
 - The super admin goes to the gym list; a gym login goes straight to its own gym.
 - 5 wrong passwords lock that login for 15 minutes. Setting a new password for a login (on the gym's page) lifts the lock at once.
 - Gym owners can change their own password on **Settings**.
@@ -138,7 +138,7 @@ supabase/schema.sql          database tables, stats view + photo bucket (run in 
 scripts/seed.mjs             demo gyms for the local file store (logins listed at the top)
 src/
   app/
-    login/                   sign-in page (mobile number + password)
+    login/                   sign-in page (mobile number or email + password)
     admin/                   super admin: gym list, add gym, gym page (subscription, logins, pause, delete)
     (app)/                   one gym's screens, with the sidebar / phone tabs
       page.tsx               Home: tiles, reminders banner, renewals, fees due, latest payments

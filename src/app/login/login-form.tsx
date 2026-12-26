@@ -7,7 +7,7 @@ import { FIELD, LABEL, PRIMARY } from "@/lib/look";
 import { PasswordInput } from "@/components/password-input";
 
 export default function LoginForm({ setupProblem, notice }: { setupProblem: string; notice: string }) {
-  const [state, action, pending] = useActionState(loginAction, { error: "", phone: "" });
+  const [state, action, pending] = useActionState(loginAction, { error: "", login: "" });
   return (
     <div className="flex min-h-[100dvh] flex-col bg-white lg:flex-row">
       <div className="flex flex-col justify-end overflow-hidden bg-accent lg:gym-lines pt-6 lg:w-[56%] lg:justify-center lg:pt-0">
@@ -24,25 +24,28 @@ export default function LoginForm({ setupProblem, notice }: { setupProblem: stri
             </p>
           ) : (
             <>
-              <label htmlFor="phone" className={LABEL}>
-                Mobile number
+              <label htmlFor="login" className={LABEL}>
+                Mobile number or email
               </label>
               <input
-                id="phone"
-                name="phone"
-                key={state.phone}
-                defaultValue={state.phone}
-                type="tel"
-                inputMode="numeric"
+                id="login"
+                name="login"
+                key={state.login}
+                defaultValue={state.login}
+                type="text"
+                inputMode="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 autoComplete="username"
-                placeholder="10-digit number"
+                placeholder="Mobile number or email"
                 required
                 className={`${FIELD} h-12 text-base`}
               />
               <label htmlFor="pw" className={`${LABEL} mt-4`}>
                 Password
               </label>
-              <PasswordInput id="pw" name="password" autoFocus={Boolean(state.phone)} autoComplete="current-password" required className="h-12 text-base" />
+              <PasswordInput id="pw" name="password" autoFocus={Boolean(state.login)} autoComplete="current-password" required className="h-12 text-base" />
               {(state.error || notice) && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{state.error || notice}</p>}
               <button disabled={pending} className={`${PRIMARY} mt-5 h-12 w-full text-base`}>
                 {pending ? "Signing in…" : "Sign in"}
