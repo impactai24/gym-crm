@@ -112,10 +112,10 @@ The gym list shows each gym's active members and this month's collection, with f
 - **Fees due:** price charged + admission fee − payments received. Part payments are allowed, and a payment can't go above what is due.
 - **Changing a running plan** (member page, *Change plan*):
   - *Add days* and *Cut days* move the last day. Days already used can't be cut.
-  - *Pause* adds the paused days to the end. *End pause* early takes the unused ones back.
-  - *Other plan* keeps the start date and the money already paid; any difference shows as fees due.
+  - *Pause* adds the paused days to the end. *End pause* early takes the unused ones back. A pause that has not started has *Cancel pause* in the plan's list of changes. Days can't be cut until the pause is over, ended or cancelled.
+  - *Other plan* keeps the start date and the money already paid; any difference shows as fees due. Free days given when the plan was sold are kept unless you untick them.
   - A renewal waiting behind the plan moves by the same number of days. Every change is listed on the member's page.
-  - **Plans → Add days to everyone** is for days the gym was closed.
+  - **Plans → Add days to everyone** is for days the gym was closed. If it stops partway, doing it again within an hour with the same days and reason finishes the rest.
 - **Attendance** is off for a new gym. The owner turns it on in **Settings**. Turning it off hides it everywhere and keeps the days already marked. *Not coming* means 3 days or more without a visit on a running plan that is not paused.
 - **Enquiries** move to *Joined* by themselves when that mobile number is admitted.
 - **Reports:** profit is money collected less expenses entered. *Plans renewed* counts plans that ended in the period and were followed by another.

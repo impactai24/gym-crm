@@ -51,6 +51,19 @@ export function planEnd(start: string, value: number, unit: "day" | "month", qua
   return next.clamped ? next.iso : addDays(next.iso, -1);
 }
 
+/**
+ * Free days on a plan that were typed in by hand (usually when it was sold): how far its last day is past
+ * the plan's own length plus the days added, cut or paused since. Never below 0.
+ */
+export function extraDays(
+  ms: { start_date: string; end_date: string; quantity: number },
+  plan: { duration_value: number; duration_unit: "day" | "month" } | undefined,
+  moved: number,
+): number {
+  if (!plan) return 0;
+  return Math.max(0, diffDays(addDays(planEnd(ms.start_date, plan.duration_value, plan.duration_unit, ms.quantity), moved), ms.end_date));
+}
+
 const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { ...opts, timeZone: "UTC" });
 const LONG = fmt({ day: "numeric", month: "short", year: "numeric" });
 const SHORT = fmt({ day: "numeric", month: "short" });

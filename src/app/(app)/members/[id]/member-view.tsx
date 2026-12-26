@@ -9,6 +9,7 @@ import {
   deleteMembershipAction,
   deletePaymentAction,
   removePhotoAction,
+  resumePlanAction,
   setLeftAction,
   updateMemberAction,
   updateMembershipAction,
@@ -16,7 +17,7 @@ import {
   type MemberInput,
 } from "@/lib/actions";
 import type { MemberSummary, MembershipView } from "@/lib/data";
-import { diffDays, fmtDate, fmtDateTime, istDate, monthStart, prevMonthRange } from "@/lib/dates";
+import { diffDays, extraDays, fmtDate, fmtDateTime, istDate, monthStart, prevMonthRange } from "@/lib/dates";
 import { CARD, SECTION, FIELD, LABEL, SMALL } from "@/lib/look";
 import { inr, toRupees } from "@/lib/money";
 import { fmtPhone } from "@/lib/phone";
@@ -83,6 +84,7 @@ export default function MemberView({
   const running = s.status === "left" ? undefined : s.memberships.find((x) => x.start_date <= today && x.end_date >= today);
   // Days are added to or cut from the plan running today; with none running, the last one.
   const target = s.status === "left" ? null : running ?? s.latest;
+  const moved = changes.filter((c) => c.membership_id === target?.id && c.kind !== "switch").reduce((n, c) => n + c.days, 0);
   const came = new Set(visitDays ?? []);
   const lite = { id: m.id, name: m.name, phone: m.phone };
 
@@ -138,7 +140,8 @@ export default function MemberView({
                   end_date: target.end_date,
                   admission_fee: target.admission_fee,
                   paid: target.paid,
-                  moved: changes.filter((c) => c.membership_id === target.id && c.kind !== "switch").reduce((n, c) => n + c.days, 0),
+                  moved,
+                  extra: extraDays(target, plans.find((p) => p.id === target.plan_id), moved),
                 }}
                 plans={plans}
                 today={today}
@@ -285,7 +288,7 @@ function changeText(c: PlanChange) {
 
 function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; payments: Payment[]; today: string; changes: PlanChange[] }) {
   const [editing, setEditing] = useState(false);
-  const { run, error } = useRun();
+  const { run, busy, error } = useRun();
   const current = ms.start_date <= today && ms.end_date >= today;
   const upcoming = ms.start_date > today;
   return (
@@ -339,6 +342,11 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
             <li key={c.id} className="py-0.5">
               <b className="font-semibold text-navy">{changeText(c)}</b> on {fmtDate(istDate(c.created_at))}
               {c.note && ` (${c.note})`}. Valid till went from {fmtDate(c.old_end)} to {fmtDate(c.new_end)}.
+              {c.kind === "pause" && c.from_date! > today && (
+                <button type="button" disabled={busy} className="ml-2 font-semibold text-accent-dim hover:underline disabled:opacity-60 [@media(pointer:coarse)]:py-2" onClick={() => run(() => resumePlanAction(c.id))}>
+                  Cancel pause
+                </button>
+              )}
             </li>
           ))}
         </ul>

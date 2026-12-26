@@ -19,7 +19,7 @@ import {
 } from "./auth";
 import { bad, cleanPassword, Invalid, text } from "./checks";
 import { loadGym, type GymData } from "./data";
-import { addDays, diffDays, fmtDate, isIsoDate, planEnd, todayIST } from "./dates";
+import { addDays, diffDays, extraDays, fmtDate, isIsoDate, planEnd, todayIST } from "./dates";
 import { toRupees } from "./money";
 import { isValidPhone, normalizePhone } from "./phone";
 import { countTry, LOCK_AFTER, LOCK_MINUTES, SUPER_LOGIN } from "./login-limit";
@@ -85,6 +85,11 @@ function rupees(v: unknown, label: string): number {
   if (Number.isNaN(n)) bad(`${label}: enter a whole amount in rupees.`);
   if (n > 10_000_000) bad(`${label} is too large.`);
   return n;
+}
+/** A price must be typed in: an empty box is a slip, not a free plan. */
+function price(v: unknown, label: string): number {
+  if (!String(v ?? "").trim()) bad(`${label}: enter the price. Type 0 if it is free.`);
+  return rupees(v, label);
 }
 /** A real date within sensible limits, so a slip like the year 0202 is caught before it is saved. */
 function date(v: unknown, label: string, { min = "2000-01-01", max = "2100-12-31" } = {}): string {
@@ -264,7 +269,7 @@ async function cleanMembership(c: Ctx, input: MembershipInput) {
     start_date,
     end_date,
     list_price: plan!.price * quantity,
-    final_price: rupees(input.final_price, "Final price"),
+    final_price: price(input.final_price, "Final price"),
     admission_fee: rupees(input.admission_fee, "Admission fee"),
     notes: text(input.notes, 500),
   };
@@ -494,7 +499,7 @@ export async function updateMembershipAction(id: string, input: MembershipEdit):
     const start_date = date(input.start_date, "Start date");
     const end_date = date(input.end_date, "Valid till");
     if (end_date < start_date) bad("'Valid till' cannot be before the start date.");
-    const final_price = rupees(input.final_price, "Final price");
+    const final_price = price(input.final_price, "Final price");
     const admission_fee = rupees(input.admission_fee, "Admission fee");
     const paid = payments.filter((p) => p.membership_id === id).reduce((n, p) => n + p.amount, 0);
     if (final_price + admission_fee < paid) bad(`₹${paid} is already paid for this plan, so the total cannot be less than that.`);
@@ -573,7 +578,7 @@ export async function savePlanAction(id: string | null, input: PlanInput): Promi
     const duration_value = Number(input.duration_value);
     if (!Number.isInteger(duration_value) || duration_value < 1 || duration_value > 730) bad("Length must be a whole number (1 or more).");
     const duration_unit = input.duration_unit === "day" ? "day" : "month";
-    const row = { name, duration_value, duration_unit, price: rupees(input.price, "Price"), active: Boolean(input.active) };
+    const row = { name, duration_value, duration_unit, price: price(input.price, "Price"), active: Boolean(input.active) };
     if (id) await c.db.update<Plan>("gym_plans", id, row);
     else await c.db.insert<Plan>("gym_plans", row);
     return {};
@@ -699,9 +704,11 @@ async function findPlan(c: Ctx, id: string) {
 export async function changeDaysAction(membershipId: string, days: number, note: string): Promise<Result> {
   return guard(async (c) => {
     const n = Math.sign(days) * cleanDays(Math.abs(days));
-    const { ms, later } = await findPlan(c, membershipId);
+    const { data, ms, later } = await findPlan(c, membershipId);
     if (n < 0) {
       const today = todayIST();
+      // Ending a pause takes its unused days back, so cutting them first would take them twice.
+      if (data.changes.some((x) => x.kind === "pause" && x.membership_id === ms.id && x.to_date! >= today)) bad("This plan has a pause that is not over yet. End or cancel the pause first, then cut days.");
       const earliest = ms.end_date >= today && ms.start_date <= today ? today : ms.start_date;
       const most = diffDays(earliest, ms.end_date);
       if (-n > most) bad(most > 0 ? `At most ${most} day${most === 1 ? "" : "s"} can be cut: the plan would then end on ${fmtDate(earliest)}.` : "This plan has no days left to cut.");
@@ -729,7 +736,7 @@ export async function pausePlanAction(membershipId: string, from: string, to: st
   });
 }
 
-/** Ends a pause today. The pause days that were not used come back off the end date. */
+/** Ends a pause today, or cancels one that has not started. The pause days that were not used come back off the end date. */
 export async function resumePlanAction(changeId: string): Promise<Result> {
   return guard(async (c) => {
     const today = todayIST();
@@ -739,7 +746,9 @@ export async function resumePlanAction(changeId: string): Promise<Result> {
     if (p!.to_date! < today) bad("This pause is already over.");
     const { ms, later } = await findPlan(c, p!.membership_id);
     const unused = p!.from_date! >= today ? p!.days : diffDays(today, p!.to_date!) + 1;
-    const new_end = await moveEnd(c, ms, -unused, later);
+    // If the dates were edited by hand meanwhile, never move the end before today or before the plan's start.
+    const floor = [ms.end_date, ms.start_date > today ? ms.start_date : today].sort()[0]!;
+    const new_end = await moveEnd(c, ms, -Math.min(unused, diffDays(floor, ms.end_date)), later);
     if (unused >= p!.days) await c.db.remove("gym_plan_changes", p!.id);
     else await c.db.update<PlanChange>("gym_plan_changes", p!.id, { days: p!.days - unused, to_date: addDays(today, -1), new_end });
     return {};
@@ -747,18 +756,20 @@ export async function resumePlanAction(changeId: string): Promise<Result> {
 }
 
 /** Moves a member to a bigger or smaller plan, from the same start date. What they paid stays; the rest shows as due. */
-export async function switchPlanAction(membershipId: string, planId: string, finalPrice: number | string, note: string): Promise<Result> {
+export async function switchPlanAction(membershipId: string, planId: string, finalPrice: number | string, note: string, keepExtra = true): Promise<Result> {
   return guard(async (c) => {
     const { data, ms, later } = await findPlan(c, membershipId);
     const plan = data.plans.find((p) => p.id === planId);
     if (!plan) bad("Choose a plan.");
     if (plan!.id === ms.plan_id && ms.quantity === 1) bad(`${ms.plan_name} is already their plan.`);
-    const final_price = rupees(finalPrice, "Final price");
+    const final_price = price(finalPrice, "Final price");
     const paid = data.payments.filter((p) => p.membership_id === ms.id).reduce((n, p) => n + p.amount, 0);
     if (final_price + ms.admission_fee < paid) bad(`₹${paid} is already paid for this plan, so the new total cannot be less than that.`);
     // Days added, cut or paused earlier still count on the new plan.
     const moved = data.changes.filter((x) => x.membership_id === ms.id && x.kind !== "switch").reduce((n, x) => n + x.days, 0);
-    const new_end = addDays(planEnd(ms.start_date, plan!.duration_value, plan!.duration_unit), moved);
+    // So do free days given when it was sold, unless the owner chose to drop them.
+    const extra = keepExtra ? extraDays(ms, data.plans.find((p) => p.id === ms.plan_id), moved) : 0;
+    const new_end = addDays(planEnd(ms.start_date, plan!.duration_value, plan!.duration_unit), moved + extra);
     if (new_end < ms.start_date) bad("This plan is too short after the days already cut.");
     const days = diffDays(ms.end_date, new_end);
     await c.db.update<Membership>("gym_memberships", ms.id, { plan_id: plan!.id, plan_name: plan!.name, quantity: 1, end_date: new_end, list_price: plan!.price, final_price });
@@ -768,27 +779,65 @@ export async function switchPlanAction(membershipId: string, planId: string, fin
   });
 }
 
-/** The gym was closed: adds the same days to every running plan. `batch` makes a retry skip those already done. */
+/** How long after a failed "add days to everyone" the next try finishes it instead of starting over. */
+const RESUME_MINUTES = 60;
+
+/**
+ * The gym was closed: adds the same days to every member with a running plan. If it stops partway (the internet
+ * drops), doing it again with the same days and reason finishes the rest, and nobody gets the days twice.
+ */
 export async function addDaysToAllAction(days: number, note: string, batch: string): Promise<Result<{ count: number }>> {
   return guard(async (c) => {
     const n = cleanDays(days, 60);
-    const key = text(batch, 60);
+    const reason = text(note, 200);
+    let key = text(batch, 60);
     if (!key) bad("Close this and try again.");
     const today = todayIST();
     const { members, memberships, changes } = await c.load();
     const present = new Set(members.filter((m) => !m.left_on).map((m) => m.id));
-    const done = new Set(changes.filter((x) => x.batch === key).map((x) => x.member_id));
-    let count = done.size;
+
+    // Per member, the running plan that ends last: that is their "valid till". Plans that start later move along.
+    const running = new Map<string, Membership>();
     for (const ms of memberships) {
-      if (!present.has(ms.member_id) || done.has(ms.member_id) || ms.start_date > today || ms.end_date < today) continue;
-      done.add(ms.member_id);
-      const new_end = await moveEnd(c, ms, n, waitingAfter(memberships, ms));
-      await c.db.insert<PlanChange>("gym_plan_changes", { member_id: ms.member_id, membership_id: ms.id, kind: "add", days: n, from_date: null, to_date: null, old_end: ms.end_date, new_end, note: text(note, 200), batch: key });
-      count++;
+      if (!present.has(ms.member_id) || ms.start_date > today || ms.end_date < today) continue;
+      const other = running.get(ms.member_id);
+      if (!other || ms.end_date > other.end_date) running.set(ms.member_id, ms);
     }
-    return { count };
+
+    // An earlier try that did not reach everyone: carry on with it.
+    const since = Date.now() - RESUME_MINUTES * 60_000;
+    const last = changes.filter((x) => x.batch && x.days === n && x.note === reason && Date.parse(x.created_at) > since).at(-1);
+    if (last && last.batch !== key) {
+      const rows = changes.filter((x) => x.batch === last.batch);
+      const began = Math.min(...rows.map((x) => Date.parse(x.created_at)));
+      const got = new Map(rows.map((x) => [x.member_id, x]));
+      const unfinished = [...running.values()].some((ms) => Date.parse(ms.created_at) < began && (!got.has(ms.member_id) || isHalfDone(got.get(ms.member_id)!, ms)));
+      if (unfinished) key = last.batch!;
+    }
+
+    const noted = new Map(changes.filter((x) => x.batch === key).map((x) => [x.member_id, x]));
+    const todo = [...running.values()].filter((ms) => !noted.has(ms.member_id) || isHalfDone(noted.get(ms.member_id)!, ms));
+    const giveDays = async (ms: Membership) => {
+      // The note goes in first: a stop between the two is then seen, and finished, by the next try.
+      if (!noted.has(ms.member_id)) {
+        await c.db.insert<PlanChange>("gym_plan_changes", { member_id: ms.member_id, membership_id: ms.id, kind: "add", days: n, from_date: null, to_date: null, old_end: ms.end_date, new_end: addDays(ms.end_date, n), note: reason, batch: key });
+      }
+      await moveEnd(c, ms, n, memberships.filter((x) => x.member_id === ms.member_id && x.start_date > today));
+    };
+    // A few members at a time, so a big gym is done before the server's time limit.
+    for (let i = 0; i < todo.length; i += 10) {
+      const results = await Promise.allSettled(todo.slice(i, i + 10).map(giveDays));
+      const failed = results.find((r) => r.status === "rejected");
+      if (failed) {
+        console.error(failed.reason);
+        bad("Not everyone got their days yet. Press the button again with the same days and reason to finish. Nobody gets them twice.");
+      }
+    }
+    return { count: new Set([...noted.keys(), ...todo.map((ms) => ms.member_id)]).size };
   });
 }
+/** The days were noted, but the plan's end was not moved yet. */
+const isHalfDone = (x: PlanChange, ms: Membership) => x.membership_id === ms.id && ms.end_date === x.old_end;
 
 // ---------------- expenses ----------------
 
