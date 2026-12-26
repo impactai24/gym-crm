@@ -38,9 +38,12 @@ export const storageLabel = () => (supabase() ? "Supabase (online)" : "This comp
 function fail(message: string): never {
   throw new Error(message);
 }
+/** Two phones collected the same fee: the second one is refused. The same check is in schema.sql (gym_payment_within_due). */
+const OVER_DUE = "This is more than what is still due. Someone may have just saved a payment for this plan. Refresh the page and check.";
 /** The database's own wording stays in the server log; the person sees a plain message. */
 function dbError(table: string, e: { code?: string; message: string }): never {
   if (e.code === "23505") fail("This already exists.");
+  if (e.message.includes("payment_over_due")) fail(OVER_DUE);
   console.error(`[db] ${table}:`, e.code ?? "", e.message);
   fail("Could not reach the database. Check the internet and try again.");
 }
@@ -95,6 +98,15 @@ function checkUnique(rows: Row[], table: Table, row: Row) {
   }
 }
 
+/** Payments on a plan never add up to more than its price: the local twin of the trigger in schema.sql. */
+function checkDue(db: Local, table: Table, row: Row) {
+  if (table !== "gym_payments" || !row.membership_id) return;
+  const ms = (db.gym_memberships ?? []).find((m) => m.id === row.membership_id);
+  if (!ms) return;
+  const paid = (db.gym_payments ?? []).filter((p) => p.membership_id === ms.id).reduce((n, p) => n + Number(p.amount), 0);
+  if (paid + Number(row.amount) > Number(ms.final_price) + Number(ms.admission_fee)) fail(OVER_DUE);
+}
+
 // ---------------- generic, always with a filter ----------------
 
 /** A date column between two days, both included. */
@@ -138,6 +150,7 @@ async function insertRow<T>(table: Table, row: Record<string, unknown>): Promise
     const db = await readLocal();
     const rows = (db[table] ??= []);
     checkUnique(rows, table, full);
+    checkDue(db, table, full);
     rows.push(full);
     await writeLocal(db);
     return full as T;

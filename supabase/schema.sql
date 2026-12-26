@@ -121,6 +121,29 @@ create unique index if not exists gym_payments_receipt_key on gym_payments (gym_
 create index if not exists gym_payments_gym_paid_on_idx on gym_payments (gym_id, paid_on);
 create index if not exists gym_payments_member_idx on gym_payments (member_id);
 
+-- Payments on a plan never add up to more than its price. The website checks this too, but two phones
+-- saving at the same moment would both pass; locking the plan's row here makes the second one wait and see the first.
+create or replace function gym_payment_within_due() returns trigger
+language plpgsql set search_path = public as $$
+declare
+  total bigint;
+  paid bigint;
+begin
+  if new.membership_id is null then
+    return new;
+  end if;
+  select final_price::bigint + admission_fee into total from gym_memberships where id = new.membership_id for update;
+  select coalesce(sum(amount), 0) into paid from gym_payments where membership_id = new.membership_id;
+  if paid + new.amount > total then
+    raise exception 'payment_over_due';
+  end if;
+  return new;
+end
+$$;
+drop trigger if exists gym_payment_within_due on gym_payments;
+create trigger gym_payment_within_due before insert on gym_payments
+  for each row execute function gym_payment_within_due();
+
 -- Each WhatsApp message sent from the software, so nobody is reminded twice by mistake.
 create table if not exists gym_reminders (
   id uuid primary key default gen_random_uuid(),
