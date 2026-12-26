@@ -6,7 +6,7 @@ import { getSession, hashPassword, isSuper, setOpenGym } from "./auth";
 import { bad, cleanPassword, Invalid, text } from "./checks";
 import { addDays, isIsoDate, planEnd, todayIST } from "./dates";
 import { isValidPhone, normalizePhone } from "./phone";
-import { deleteGym, deleteUser, findUserByPhone, getGymRow, getUser, insertGym, insertUser, listUsers, updateGym, updateUser } from "./store";
+import { clearLoginTries, deleteGym, deleteUser, findUserByPhone, getGymRow, getUser, insertGym, insertUser, listUsers, updateGym, updateUser } from "./store";
 import { GYM_DEFAULTS, type Gym, type GymUser } from "./types";
 import type { Result } from "./actions";
 
@@ -84,8 +84,6 @@ const loginRow = (gymId: string, l: Awaited<ReturnType<typeof cleanLogin>>) => (
   ...l,
   active: true,
   session_version: 1,
-  failed_logins: 0,
-  locked_until: null,
   last_login_at: null,
 });
 
@@ -186,9 +184,8 @@ export async function resetPasswordAction(userId: string, password: string): Pro
     await updateUser(userId, {
       password_hash: await hashPassword(cleanPassword(password)),
       session_version: user!.session_version + 1,
-      failed_logins: 0,
-      locked_until: null,
     });
+    await clearLoginTries(userId);
     return {};
   });
 }

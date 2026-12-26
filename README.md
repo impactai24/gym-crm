@@ -97,7 +97,8 @@ The gym list shows each gym's active members and this month's collection, with f
 
 - The super admin signs in with **email + password**. Gym logins use **mobile number + password**.
 - The super admin goes to the gym list; a gym login goes straight to its own gym.
-- 5 wrong passwords lock that login for 15 minutes. Setting a new password for a login (on the gym's page) lifts the lock at once.
+- 5 wrong passwords block that phone, computer or internet address from that login for 15 minutes. A phone that has signed in before is counted by itself, so a stranger's wrong tries never block the owner's own phone.
+- After 50 wrong tries in 15 minutes from devices that never signed in, all new devices have to wait. Setting a new password for a login (on the gym's page) lifts its blocks at once.
 - Gym owners can change their own password on **Settings**.
 
 ## How the main rules work
@@ -162,6 +163,7 @@ src/
     data.ts                  loads one gym and works out status, dues and the reminder list
     store.ts                 Supabase, or the local JSON file; gymStore() limits every query to one gym
     auth.ts                  sign-in, signed cookie, lockout, paused gyms
+    login-limit.ts           wrong-password limits, per device
     checks.ts subscription.ts login-share.ts
     dates.ts money.ts phone.ts whatsapp.ts status.ts types.ts look.ts
 ```

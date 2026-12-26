@@ -153,7 +153,7 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
               <p className="flex flex-wrap items-center gap-2 font-semibold text-navy">
                 {l.name}
                 {!l.active && <Status tone="bad">Turned off</Status>}
-                {l.locked && <Status tone="warn">Locked: wrong password</Status>}
+                {l.locked && <Status tone="warn">Many wrong passwords</Status>}
               </p>
               <p className="text-[13px] text-slate-500">
                 <a href={`tel:+91${l.phone}`} className="hover:text-accent-dim">

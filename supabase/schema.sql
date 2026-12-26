@@ -43,6 +43,7 @@ create table if not exists gym_users (
   active boolean not null default true,
   -- Goes up when the password is reset, which signs that person out everywhere.
   session_version integer not null default 1,
+  -- Not used any more: wrong tries are kept in gym_login_tries.
   failed_logins integer not null default 0,
   locked_until timestamptz,
   last_login_at timestamptz,
@@ -224,6 +225,21 @@ alter table gyms add column if not exists attendance_on boolean not null default
 alter table gym_reminders drop constraint if exists gym_reminders_kind_check;
 alter table gym_reminders add constraint gym_reminders_kind_check check (kind in ('expiring', 'expired', 'dues', 'receipt', 'absent', 'birthday'));
 
+-- Wrong sign-in tries of the last 15 minutes, for gym logins and the super admin. Counted per device or
+-- internet address, so a stranger's wrong tries never lock the owner's own phone.
+create table if not exists gym_login_tries (
+  id uuid primary key default gen_random_uuid(),
+  -- The gym_users id, or 'super'.
+  login text not null,
+  -- A keyed hash of the device or the address, never the address itself.
+  source text not null,
+  -- True for a phone or computer that has signed in to this login before.
+  known boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists gym_login_tries_login_idx on gym_login_tries (login, created_at);
+
+alter table gym_login_tries enable row level security;
 alter table gym_attendance enable row level security;
 alter table gym_plan_changes enable row level security;
 alter table gym_expenses enable row level security;
@@ -258,7 +274,9 @@ revoke all on gym_stats from anon, authenticated;
 grant usage on schema public to service_role;
 grant select, insert, update, delete on gyms, gym_users, gym_plans, gym_members, gym_memberships, gym_payments, gym_reminders,
   gym_attendance, gym_plan_changes, gym_expenses, gym_enquiries to service_role;
+grant select, insert, update, delete on gym_login_tries to service_role;
 grant select on gym_stats to service_role;
+revoke all on gym_login_tries from anon, authenticated;
 revoke all on gyms, gym_users, gym_plans, gym_members, gym_memberships, gym_payments, gym_reminders,
   gym_attendance, gym_plan_changes, gym_expenses, gym_enquiries from anon, authenticated;
 

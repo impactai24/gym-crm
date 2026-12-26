@@ -9,6 +9,7 @@ import {
   getSession,
   hashPassword,
   isSuperEmail,
+  rememberDevice,
   signInSuper,
   signInUser,
   signOut,
@@ -19,7 +20,8 @@ import { loadGym, type GymData } from "./data";
 import { addDays, diffDays, fmtDate, isIsoDate, planEnd, todayIST } from "./dates";
 import { toRupees } from "./money";
 import { isValidPhone, normalizePhone } from "./phone";
-import { countLoginTry, deletePhoto, findUserByPhone, getGymRow, gymStore, nextReceiptNo, photoName, savePhoto, updateGym, updateUser, type GymStore } from "./store";
+import { countTry, LOCK_AFTER, LOCK_MINUTES, SUPER_LOGIN } from "./login-limit";
+import { deletePhoto, findUserByPhone, getGymRow, gymStore, nextReceiptNo, photoName, savePhoto, updateGym, updateUser, type GymStore } from "./store";
 import {
   DEFAULT_TEMPLATES,
   EXPENSE_CATEGORIES,
@@ -84,12 +86,8 @@ function date(v: unknown, label: string, { min = "2000-01-01", max = "2100-12-31
 
 // ---------------- sign in ----------------
 
-const LOCK_AFTER = 5;
-const LOCK_MINUTES = 15;
 // One answer for a wrong password, an unknown number and a locked login, so it never tells which numbers have a login.
 const WRONG = `Wrong mobile number, email or password. After ${LOCK_AFTER} wrong tries, sign-in is locked for ${LOCK_MINUTES} minutes.`;
-// The super admin is not a database row, so their wrong tries are counted here (per server instance).
-let superFails = { count: 0, until: 0 };
 let dummyHash: Promise<string> | null = null;
 /** Takes as long as a real password check, so the time taken tells nothing either. */
 const pretendCheck = async (password: string) => void (await verifyPassword(password, await (dummyHash ??= hashPassword("not-a-real-password"))));
@@ -109,48 +107,51 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   const phone = isEmail ? "" : normalizePhone(typed);
   if ((!isEmail && !isValidPhone(phone)) || !password) return fail("Enter your 10-digit mobile number (or email) and password.");
 
+  let home: string;
+  try {
+    const result = await checkLogin(typed, isEmail, phone, password);
+    if ("error" in result) return fail(result.error);
+    home = result.home;
+  } catch (e) {
+    // The database could not be reached or needs an update: say so instead of showing a broken page.
+    console.error(e);
+    return fail(e instanceof Error ? e.message : "Something went wrong. Try again.");
+  }
+  redirect(home);
+}
+
+async function checkLogin(typed: string, isEmail: boolean, phone: string, password: string): Promise<{ home: string } | { error: string }> {
+  const fail = (error: string) => ({ error });
   if (isSuperEmail(typed)) {
-    if (superFails.until > Date.now()) {
-      await pretendCheck(password);
-      return fail(WRONG);
-    }
-    // Counted before the check, so many tries sent at once cannot slip past the limit.
-    superFails.count++;
-    const ok = checkSuperPassword(password);
+    const { allowed, passed } = await countTry(SUPER_LOGIN);
     await pretendCheck(password);
-    if (!ok) {
-      if (superFails.count >= LOCK_AFTER) superFails = { count: 0, until: Date.now() + LOCK_MINUTES * 60_000 };
-      return fail(WRONG);
-    }
-    superFails = { count: 0, until: 0 };
+    if (!allowed || !checkSuperPassword(password)) return fail(WRONG);
+    await passed();
     await signInSuper();
-    redirect("/admin");
+    await rememberDevice(SUPER_LOGIN);
+    return { home: "/admin" };
   }
 
   // Only the super admin signs in with an email; gym logins use their mobile number.
   const user = isEmail ? null : await findUserByPhone(phone);
-  if (!user || (user.locked_until && Date.parse(user.locked_until) > Date.now())) {
+  if (!user) {
     await pretendCheck(password);
     return fail(WRONG);
   }
-  // Each try is counted before the password is checked, one at a time, so tries sent together still stop at the limit.
-  const tries = await countLoginTry(user.id);
-  const lockNow = () => updateUser(user.id, { failed_logins: 0, locked_until: new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() });
-  if (tries > LOCK_AFTER) {
-    await lockNow();
+  const { allowed, passed } = await countTry(user.id);
+  if (!allowed) {
     await pretendCheck(password);
     return fail(WRONG);
   }
-  if (!(await verifyPassword(password, user.password_hash))) {
-    if (tries >= LOCK_AFTER) await lockNow();
-    return fail(WRONG);
-  }
+  if (!(await verifyPassword(password, user.password_hash))) return fail(WRONG);
   if (!user.active) return fail("This login has been turned off. Contact your Gym Manager admin.");
   const gym = await getGymRow(user.gym_id);
   if (!gym || gym.status !== "active") return fail("This gym's account is paused. Contact your Gym Manager admin.");
-  await updateUser(user.id, { failed_logins: 0, locked_until: null, last_login_at: new Date().toISOString() });
+  await passed();
+  await updateUser(user.id, { last_login_at: new Date().toISOString() });
   await signInUser(user);
-  redirect("/");
+  await rememberDevice(user.id);
+  return { home: "/" };
 }
 
 export async function logoutAction() {

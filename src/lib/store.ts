@@ -19,7 +19,7 @@ import type { Gym, GymUser } from "./types";
 
 export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries";
 const GYM_TABLES: GymTable[] = ["gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
-type Table = GymTable | "gyms" | "gym_users";
+type Table = GymTable | "gyms" | "gym_users" | "gym_login_tries";
 type Row = { id: string; created_at: string } & Record<string, unknown>;
 type Where = Record<string, string>;
 
@@ -42,6 +42,11 @@ function fail(message: string): never {
 const OVER_DUE = "This is more than what is still due. Someone may have just saved a payment for this plan. Refresh the page and check.";
 /** The database's own wording stays in the server log; the person sees a plain message. */
 function dbError(table: string, e: { code?: string; message: string }): never {
+  // A table or column this version needs is missing.
+  if (["42P01", "42703", "PGRST204", "PGRST205"].includes(e.code ?? "")) {
+    console.error(`[db] ${table}:`, e.code, e.message);
+    fail("The database needs an update: run supabase/schema.sql again in Supabase.");
+  }
   if (e.code === "23505") fail("This already exists.");
   if (e.message.includes("payment_over_due")) fail(OVER_DUE);
   console.error(`[db] ${table}:`, e.code ?? "", e.message);
@@ -204,7 +209,7 @@ async function deleteRows(table: Table, where: Where): Promise<void> {
  * Adds 1 to a counter and returns the new value. Two requests at the same moment never get the same
  * number: the change only goes through if the counter is still what was read, otherwise it is read again.
  */
-async function bump(table: "gyms" | "gym_users", id: string, column: string): Promise<number> {
+async function bump(table: "gyms", id: string, column: string): Promise<number> {
   if (!UUID_RE.test(id)) fail("Not found.");
   const s = supabase();
   if (s) {
@@ -301,9 +306,39 @@ export const insertUser = (row: Record<string, unknown>) => insertRow<GymUser>("
 export async function updateUser(id: string, patch: Record<string, unknown>): Promise<GymUser> {
   return (await updateRow<GymUser>("gym_users", { id }, patch)) ?? fail("Login not found.");
 }
-export const deleteUser = (id: string) => deleteRows("gym_users", { id });
-/** Counts one sign-in try for a login, before the password is checked. Returns the tries so far. */
-export const countLoginTry = (userId: string) => bump("gym_users", userId, "failed_logins");
+export async function deleteUser(id: string): Promise<void> {
+  await deleteRows("gym_users", { id });
+  await clearLoginTries(id);
+}
+
+export interface LoginTry {
+  id: string;
+  login: string;
+  source: string;
+  known: boolean;
+  created_at: string;
+}
+/** Sign-in tries for a login (a gym_users id, or "super") since a moment. */
+export const loginTries = (login: string, since: string) =>
+  select<LoginTry>("gym_login_tries", { login }, { column: "created_at", from: since, to: new Date(Date.now() + 86_400_000).toISOString() });
+export const addLoginTry = (login: string, source: string, known: boolean) => insertRow<LoginTry>("gym_login_tries", { login, source, known });
+/** Forgets a login's tries: from one device or address, or all of them. */
+export const clearLoginTries = (login: string, source?: string) => deleteRows("gym_login_tries", source ? { login, source } : { login });
+/** Tries older than this no longer count for anyone, so they are not kept. */
+export async function dropOldLoginTries(before: string): Promise<void> {
+  const s = supabase();
+  if (s) {
+    const { error } = await s.from("gym_login_tries").delete().lt("created_at", before);
+    if (error) dbError("gym_login_tries", error);
+    return;
+  }
+  return locked(async () => {
+    const db = await readLocal();
+    db.gym_login_tries = (db.gym_login_tries ?? []).filter((r) => r.created_at >= before);
+    await writeLocal(db);
+  });
+}
+
 /** The gym's next receipt number. */
 export const nextReceiptNo = (gymId: string) => bump("gyms", gymId, "last_receipt_no");
 

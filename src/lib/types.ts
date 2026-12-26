@@ -161,8 +161,6 @@ export interface GymUser {
   password_hash: string;
   active: boolean;
   session_version: number;
-  failed_logins: number;
-  locked_until: string | null;
   last_login_at: string | null;
   created_at: string;
 }

@@ -47,7 +47,7 @@ function gym(name, extra) {
   return g;
 }
 function login(g, name, phone, password, extra = {}) {
-  db.gym_users.push({ id: randomUUID(), gym_id: g.id, name, phone, password_hash: hash(password), active: true, session_version: 1, failed_logins: 0, locked_until: null, last_login_at: null, created_at: ts(-200), ...extra });
+  db.gym_users.push({ id: randomUUID(), gym_id: g.id, name, phone, password_hash: hash(password), active: true, session_version: 1, last_login_at: null, created_at: ts(-200), ...extra });
 }
 
 let G; // the gym the helpers below add to

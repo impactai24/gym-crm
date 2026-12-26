@@ -112,6 +112,38 @@ export async function signOut() {
   (await cookies()).delete(COOKIE);
 }
 
+// ---------------- devices that have signed in before ----------------
+
+const DEVICE_COOKIE = "gym_device";
+const DEVICE_AGE = 60 * 60 * 24 * 365;
+/** Hashes for the sign-in limit. The prefix keeps them apart from the session cookie's signature. */
+export const keyedHash = (v: string) => createHmac("sha256", secret()).update(`limit:${v}`).digest("base64url");
+const deviceSig = (body: string) => createHmac("sha256", secret()).update(`device:${body}`).digest("base64url");
+
+/** This browser's id and the logins it has signed in to. It proves nothing else: it never signs anyone in. */
+async function readDevice(): Promise<{ id: string; logins: string[] } | null> {
+  const [body, sig] = ((await cookies()).get(DEVICE_COOKIE)?.value ?? "").split(".");
+  if (!body || !sig || !safeEqual(sig, deviceSig(body))) return null;
+  try {
+    return JSON.parse(Buffer.from(body, "base64url").toString()) as { id: string; logins: string[] };
+  } catch {
+    return null;
+  }
+}
+/** The device id when this browser has signed in to that login before, otherwise null. */
+export async function knownDevice(login: string): Promise<string | null> {
+  const d = await readDevice();
+  return d?.logins.includes(login) ? d.id : null;
+}
+/** Kept after signing out, so the owner's own phone is recognised next time. */
+export async function rememberDevice(login: string) {
+  const d = await readDevice();
+  const body = Buffer.from(
+    JSON.stringify({ id: d?.id ?? randomBytes(16).toString("hex"), logins: [login, ...(d?.logins ?? []).filter((x) => x !== login)].slice(0, 10) }),
+  ).toString("base64url");
+  (await cookies()).set(DEVICE_COOKIE, `${body}.${deviceSig(body)}`, { httpOnly: true, secure: live(), sameSite: "lax", path: "/", maxAge: DEVICE_AGE });
+}
+
 // ---------------- who is signed in ----------------
 
 export type Session =
