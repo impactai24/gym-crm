@@ -122,7 +122,7 @@ The gym list shows each gym's active members and this month's collection, with f
   - *Left*: the owner marked them as having left. They are kept out of reminders and counts.
 - **WhatsApp reminders and receipts:**
   - The **Reminders** page lists members whose plan ends within the set number of days (2 by default), and expired members for up to 30 days.
-  - Pressing *Remind* or *Send on WhatsApp* opens WhatsApp with the message filled in; the person presses Send. Reminders are recorded, so the member leaves today's list.
+  - Pressing *Remind* or *Send on WhatsApp* opens WhatsApp with the message filled in; the person presses Send. Reminders are recorded, so the member leaves today's list. If their end date moves afterwards, they come back on the list near the new date.
   - It uses free `wa.me` links, so there is no cost and no API key. The message goes from whichever WhatsApp is open on that phone, so the screen shows "Send from the gym's WhatsApp: …" as a reminder. Fully automatic sending would need the paid WhatsApp Business API.
   - Messages are edited on **Settings**. `{gym_phone}` puts the gym's number in a message.
 - **Receipt numbers** count up separately in each gym, and never go down, even if a payment is deleted.
