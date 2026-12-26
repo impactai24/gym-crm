@@ -99,10 +99,11 @@ The gym list shows each gym's active members and this month's collection, with f
 - The super admin goes to the gym list; a gym login goes straight to its own gym.
 - 5 wrong passwords block that phone, computer or internet address from that login for 15 minutes. A phone that has signed in before is counted by itself, so a stranger's wrong tries never block the owner's own phone.
 - After 50 wrong tries in 15 minutes from devices that never signed in, all new devices have to wait. Setting a new password for a login (on the gym's page) lifts its blocks at once.
+- **Sign out** ends that sign-in on the server too, so a copied login cookie stops working. Other phones stay signed in.
 - Everyone can change their own password on **Settings**.
 - **Owners** can do everything in their gym. **Managers** can't delete anything, or change the gym's settings and plans. They can still add members, renew, take payments, change a member's plan and mark attendance.
 - Deleted payments are listed at the bottom of **Payments** for owners, with who deleted each one and when.
-- **Updating from a version without roles:** run `supabase/schema.sql` again *before* deploying, or sign-in will ask for it. Each gym's oldest login becomes its owner and the others become managers; change this on the gym's page.
+- **Updating from an older version:** run `supabase/schema.sql` again *before* deploying, or the site will not open until you do. Each gym's oldest login becomes its owner and the others become managers; change this on the gym's page.
 
 ## How the main rules work
 

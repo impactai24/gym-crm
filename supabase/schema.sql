@@ -268,6 +268,18 @@ create table if not exists gym_login_tries (
 );
 create index if not exists gym_login_tries_login_idx on gym_login_tries (login, created_at);
 
+-- Sign-ins ended with "Sign out" before they ran out, so a copied login cookie stops working too.
+create table if not exists gym_ended_sessions (
+  id uuid primary key default gen_random_uuid(),
+  -- The random id inside the login cookie. It cannot be used to sign in.
+  session text not null,
+  -- After this the cookie would not work anyway, so the row is removed.
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists gym_ended_sessions_session_key on gym_ended_sessions (session);
+
+alter table gym_ended_sessions enable row level security;
 alter table gym_login_tries enable row level security;
 alter table gym_deleted_payments enable row level security;
 alter table gym_attendance enable row level security;
@@ -308,6 +320,8 @@ grant select, insert, update, delete on gyms, gym_users, gym_plans, gym_members,
 grant select, insert, delete on gym_deleted_payments to service_role;
 revoke all on gym_deleted_payments from anon, authenticated;
 grant select, insert, update, delete on gym_login_tries to service_role;
+grant select, insert, update, delete on gym_ended_sessions to service_role;
+revoke all on gym_ended_sessions from anon, authenticated;
 grant select on gym_stats to service_role;
 revoke all on gym_login_tries from anon, authenticated;
 revoke all on gyms, gym_users, gym_plans, gym_members, gym_memberships, gym_payments, gym_reminders,

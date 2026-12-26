@@ -170,7 +170,8 @@ async function checkLogin(typed: string, isEmail: boolean, phone: string, passwo
 }
 
 export async function logoutAction() {
-  await signOut();
+  // This phone is signed out either way; the server's note only matters for copies of the cookie.
+  await signOut().catch((e) => console.error("Could not end the session on the server", e));
   redirect("/login");
 }
 

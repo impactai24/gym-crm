@@ -19,7 +19,7 @@ import type { Gym, GymUser } from "./types";
 
 export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries" | "gym_deleted_payments";
 const GYM_TABLES: GymTable[] = ["gym_deleted_payments", "gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
-type Table = GymTable | "gyms" | "gym_users" | "gym_login_tries";
+type Table = GymTable | "gyms" | "gym_users" | "gym_login_tries" | "gym_ended_sessions";
 type Row = { id: string; created_at: string } & Record<string, unknown>;
 type Where = Record<string, string>;
 
@@ -115,6 +115,7 @@ const UNIQUE: Partial<Record<Table, string[][]>> = {
   gym_payments: [["gym_id", "receipt_no"]],
   gym_deleted_payments: [["gym_id", "receipt_no"]],
   gym_attendance: [["gym_id", "member_id", "day"]],
+  gym_ended_sessions: [["session"]],
 };
 function checkUnique(rows: Row[], table: Table, row: Row) {
   for (const cols of UNIQUE[table] ?? []) {
@@ -344,19 +345,28 @@ export const loginTries = (login: string, since: string) =>
 export const addLoginTry = (login: string, source: string, known: boolean) => insertRow<LoginTry>("gym_login_tries", { login, source, known });
 /** Forgets a login's tries: from one device or address, or all of them. */
 export const clearLoginTries = (login: string, source?: string) => deleteRows("gym_login_tries", source ? { login, source } : { login });
-/** Tries older than this no longer count for anyone, so they are not kept. */
-export async function dropOldLoginTries(before: string): Promise<void> {
+/** Removes rows whose time column is before a moment (ISO text). */
+async function dropBefore(table: "gym_login_tries" | "gym_ended_sessions", column: string, before: string): Promise<void> {
   const s = supabase();
   if (s) {
-    const { error } = await s.from("gym_login_tries").delete().lt("created_at", before);
-    if (error) dbError("gym_login_tries", error);
+    const { error } = await s.from(table).delete().lt(column, before);
+    if (error) dbError(table, error);
     return;
   }
   return locked(async () => {
     const db = await readLocal();
-    db.gym_login_tries = (db.gym_login_tries ?? []).filter((r) => r.created_at >= before);
+    db[table] = (db[table] ?? []).filter((r) => (r[column] as string) >= before);
     await writeLocal(db);
   });
+}
+/** Tries older than this no longer count for anyone, so they are not kept. */
+export const dropOldLoginTries = (before: string) => dropBefore("gym_login_tries", "created_at", before);
+
+export const isSessionEnded = async (session: string) => (await select("gym_ended_sessions", { session })).length > 0;
+/** Remembers a signed-out session until its cookie would have run out by itself. */
+export async function endSession(session: string, expires: number): Promise<void> {
+  await dropBefore("gym_ended_sessions", "expires_at", new Date().toISOString());
+  if (!(await isSessionEnded(session))) await insertRow("gym_ended_sessions", { session, expires_at: new Date(expires).toISOString() });
 }
 
 /** The gym's next receipt number. */
