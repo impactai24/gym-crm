@@ -3,12 +3,14 @@ import { Download } from "@/components/icons";
 import { Avatar, Empty, PageHead, Panel, TABLE, TD, TH, TR, Figure, Figures } from "@/components/ui";
 import { RangeTabs } from "@/components/range-tabs";
 import { getGym } from "@/lib/data";
-import { fmtDate, istDate, todayIST } from "@/lib/dates";
+import { fmtDate, fmtDateTime, istDate, todayIST } from "@/lib/dates";
 import { SECONDARY } from "@/lib/look";
 import { inr } from "@/lib/money";
 import { fmtPhone } from "@/lib/phone";
 import { rangeLabel, resolveRange } from "@/lib/ranges";
-import { payModeLabel } from "@/lib/types";
+import { isOwner } from "@/lib/auth";
+import { gymStore } from "@/lib/store";
+import { payModeLabel, type DeletedPayment } from "@/lib/types";
 
 export const metadata = { title: "Payments" };
 
@@ -18,8 +20,13 @@ const MAX_ROWS = 200;
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
   const sp = await searchParams;
   const today = todayIST();
-  const { payments, members, memberships } = await getGym(today);
+  const { payments, members, memberships, gym, session } = await getGym(today);
   const r = resolveRange(sp, today);
+
+  // Owners see what was deleted and by whom, by the date the payment had.
+  const deleted = isOwner(session)
+    ? (await gymStore(gym.id).between<DeletedPayment>("gym_deleted_payments", "paid_on", r.from, r.to)).sort((a, b) => b.created_at.localeCompare(a.created_at))
+    : [];
 
   const inRange = (d: string) => d >= r.from && d <= r.to;
   const list = payments.filter((p) => inRange(p.paid_on)).sort((a, b) => b.paid_on.localeCompare(a.paid_on) || b.receipt_no - a.receipt_no);
@@ -143,6 +150,30 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           </>
         )}
       </Panel>
+
+      {deleted.length > 0 && (
+        <Panel title="Deleted payments" count={deleted.length} className="mt-4">
+          <ul>
+            {deleted.slice(0, MAX_ROWS).map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0 sm:px-5">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-slate-900">{p.member_name}</span>
+                  <span className="block text-[13px] text-slate-600">
+                    Deleted by {p.deleted_by}, {fmtDateTime(p.created_at)}
+                    {p.deleted_with !== "payment" && ` (with the ${p.deleted_with})`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-semibold text-slate-600 line-through">{inr(p.amount)}</span>
+                  <span className="block text-[13px] text-slate-600">
+                    #{p.receipt_no}, {payModeLabel(p.mode)}, {fmtDate(p.paid_on)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
     </>
   );
 }

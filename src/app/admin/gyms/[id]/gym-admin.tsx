@@ -11,14 +11,17 @@ import {
   resetPasswordAction,
   setGymStatusAction,
   setLoginActiveAction,
+  setLoginRoleAction,
   updateGymAction,
   type GymInput,
+  type LoginInput,
 } from "@/lib/admin-actions";
 import { fmtDate } from "@/lib/dates";
-import { CARD, DANGER, SECTION, FIELD, LABEL, PRIMARY, SECONDARY, SMALL, WHATSAPP_BIG } from "@/lib/look";
+import { CARD, DANGER, HINT, SECTION, FIELD, LABEL, PRIMARY, SECONDARY, SMALL, WHATSAPP_BIG, choice } from "@/lib/look";
 import { makePassword } from "@/lib/login-share";
 import { fmtPhone, normalizePhone } from "@/lib/phone";
 import { subscription } from "@/lib/subscription";
+import { ROLE_LABEL, type Role } from "@/lib/types";
 import { waLink } from "@/lib/whatsapp";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
 import { Status } from "@/components/ui";
@@ -27,7 +30,7 @@ import { PasswordField } from "../../password-field";
 import { ShareLogin } from "../../share-login";
 
 type GymLite = GymInput & { id: string; status: "active" | "suspended"; created: string };
-type Login = { id: string; name: string; phone: string; active: boolean; locked: boolean; lastLogin: string | null };
+type Login = { id: string; name: string; phone: string; role: Role; active: boolean; locked: boolean; lastLogin: string | null };
 
 /** Everything the super admin can change on one gym. */
 export default function GymAdmin({ gym, logins, today }: { gym: GymLite; logins: Login[]; today: string }) {
@@ -145,13 +148,14 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
           <Plus size={13} /> Add login
         </button>
       </div>
-      <p className="mt-1 text-[13px] text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym.</p>
+      <p className="mt-1 text-[13px] text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym. A manager can&apos;t delete anything, or change settings and plan prices.</p>
       <ul className="mt-3 divide-y divide-line">
         {logins.map((l) => (
           <li key={l.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 font-semibold text-navy">
                 {l.name}
+                <Status tone={l.role === "owner" ? "brand" : "plain"}>{ROLE_LABEL[l.role]}</Status>
                 {!l.active && <Status tone="bad">Turned off</Status>}
                 {l.locked && <Status tone="warn">Many wrong passwords</Status>}
               </p>
@@ -165,6 +169,9 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
             <div className="flex flex-wrap gap-2">
               <button type="button" className={SMALL} onClick={() => setResetting(l)}>
                 <KeyRound size={13} /> New password
+              </button>
+              <button type="button" className={SMALL} onClick={() => run(() => setLoginRoleAction(l.id, l.role === "owner" ? "manager" : "owner"))}>
+                {l.role === "owner" ? "Make manager" : "Make owner"}
               </button>
               <button type="button" className={SMALL} onClick={() => run(() => setLoginActiveAction(l.id, !l.active))}>
                 {l.active ? <UserX size={13} /> : <Play size={13} />} {l.active ? "Turn off" : "Turn on"}
@@ -184,7 +191,7 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
 }
 
 function AddLogin({ gym, onClose }: { gym: GymLite; onClose: () => void }) {
-  const [v, setV] = useState({ name: "", phone: "", password: makePassword() });
+  const [v, setV] = useState<LoginInput & { role: Role }>({ name: "", phone: "", password: makePassword(), role: "manager" });
   const [done, setDone] = useState(false);
   const { run, busy, error } = useRun();
   return (
@@ -222,6 +229,17 @@ function AddLogin({ gym, onClose }: { gym: GymLite; onClose: () => void }) {
               Mobile number (to sign in) *
             </label>
             <input id="l-phone" type="tel" inputMode="numeric" className={FIELD} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} autoComplete="off" />
+          </div>
+          <div>
+            <span className={LABEL}>They are</span>
+            <div className="flex gap-1.5">
+              {(["manager", "owner"] as const).map((r) => (
+                <button key={r} type="button" aria-pressed={v.role === r} onClick={() => setV({ ...v, role: r })} className={`${choice(v.role === r)} h-10 flex-1`}>
+                  {ROLE_LABEL[r]}
+                </button>
+              ))}
+            </div>
+            <p className={HINT}>{v.role === "owner" ? "Can do everything in this gym." : "Can't delete anything, or change settings and plan prices."}</p>
           </div>
           <PasswordField id="l-pw" value={v.password} onChange={(password) => setV({ ...v, password })} />
         </div>

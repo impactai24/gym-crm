@@ -39,6 +39,8 @@ create table if not exists gym_users (
   gym_id uuid not null references gyms (id) on delete cascade,
   name text not null,
   phone text not null,
+  -- 'owner' can do everything; 'manager' cannot delete, or change settings and plan prices.
+  role text not null default 'manager' check (role in ('owner', 'manager')),
   password_hash text not null,
   active boolean not null default true,
   -- Goes up when the password is reset, which signs that person out everywhere.
@@ -49,6 +51,17 @@ create table if not exists gym_users (
   last_login_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- Added later: roles. Runs once, when the column is new: each gym's first login is its owner, any other is a
+-- manager. The super admin can change this on the gym's page.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'gym_users' and column_name = 'role') then
+    alter table gym_users add column role text not null default 'manager' check (role in ('owner', 'manager'));
+    update gym_users set role = 'owner'
+      where id in (select distinct on (gym_id) id from gym_users order by gym_id, created_at, id);
+  end if;
+end
+$$;
 create unique index if not exists gym_users_phone_key on gym_users (phone);
 create index if not exists gym_users_gym_idx on gym_users (gym_id);
 
@@ -145,6 +158,22 @@ drop trigger if exists gym_payment_within_due on gym_payments;
 create trigger gym_payment_within_due before insert on gym_payments
   for each row execute function gym_payment_within_due();
 
+-- Every deleted payment, with who deleted it. The member may be gone too, so their name is written out here.
+create table if not exists gym_deleted_payments (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null references gyms (id) on delete cascade,
+  receipt_no integer not null,
+  amount integer not null,
+  mode text not null,
+  paid_on date not null,
+  member_name text not null,
+  -- What was deleted: the payment alone, or the plan or member it belonged to.
+  deleted_with text not null check (deleted_with in ('payment', 'plan', 'member')),
+  deleted_by text not null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists gym_deleted_payments_receipt_key on gym_deleted_payments (gym_id, receipt_no);
+
 -- Each WhatsApp message sent from the software, so nobody is reminded twice by mistake.
 create table if not exists gym_reminders (
   id uuid primary key default gen_random_uuid(),
@@ -240,6 +269,7 @@ create table if not exists gym_login_tries (
 create index if not exists gym_login_tries_login_idx on gym_login_tries (login, created_at);
 
 alter table gym_login_tries enable row level security;
+alter table gym_deleted_payments enable row level security;
 alter table gym_attendance enable row level security;
 alter table gym_plan_changes enable row level security;
 alter table gym_expenses enable row level security;
@@ -274,6 +304,9 @@ revoke all on gym_stats from anon, authenticated;
 grant usage on schema public to service_role;
 grant select, insert, update, delete on gyms, gym_users, gym_plans, gym_members, gym_memberships, gym_payments, gym_reminders,
   gym_attendance, gym_plan_changes, gym_expenses, gym_enquiries to service_role;
+-- The website can add to the list of deleted payments and take back a half-made entry, never edit one.
+grant select, insert, delete on gym_deleted_payments to service_role;
+revoke all on gym_deleted_payments from anon, authenticated;
 grant select, insert, update, delete on gym_login_tries to service_role;
 grant select on gym_stats to service_role;
 revoke all on gym_login_tries from anon, authenticated;

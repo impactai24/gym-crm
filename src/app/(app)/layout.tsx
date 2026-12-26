@@ -1,4 +1,6 @@
+import { OwnerProvider } from "@/components/owner-only";
 import Shell from "@/components/shell";
+import { isOwner } from "@/lib/auth";
 import { getGym, reminderQueue } from "@/lib/data";
 import { diffDays, fmtDate, todayIST } from "@/lib/dates";
 
@@ -18,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         : `Your Gym Manager subscription ended on ${fmtDate(gym.paid_till)}. Contact your Gym Manager admin to renew it.`;
   return (
     <Shell gymName={gym.name} reminders={queue.renewals.length} attendance={Boolean(gym.attendance_on)} adminView={session.kind === "super"} notice={notice}>
-      {children}
+      <OwnerProvider owner={isOwner(session)}>{children}</OwnerProvider>
     </Shell>
   );
 }

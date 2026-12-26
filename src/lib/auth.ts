@@ -150,6 +150,9 @@ export type Session =
   | { kind: "super"; gym: Gym | null } // gym = the gym the super admin has opened, if any
   | { kind: "user"; user: GymUser; gym: Gym };
 
+/** May delete, and change settings and plan prices. The super admin may do so in any gym. */
+export const isOwner = (session: Session) => session.kind === "super" || session.user.role === "owner";
+
 /** Why a gym login was turned away, shown on the sign-in page. */
 export type Blocked = "suspended" | "disabled" | null;
 

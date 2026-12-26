@@ -152,12 +152,30 @@ export interface Gym {
   created_at: string;
 }
 
+/** An owner can do everything in their gym. A manager cannot delete, or change settings and plan prices. */
+export type Role = "owner" | "manager";
+export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", manager: "Manager" };
+
+/** A payment that was deleted, and who did it. */
+export interface DeletedPayment {
+  id: string;
+  receipt_no: number;
+  amount: number;
+  mode: PayMode;
+  paid_on: string;
+  member_name: string;
+  deleted_with: "payment" | "plan" | "member";
+  deleted_by: string;
+  created_at: string;
+}
+
 /** Someone who can sign in to a gym with their mobile number and password. */
 export interface GymUser {
   id: string;
   gym_id: string;
   name: string;
   phone: string;
+  role: Role;
   password_hash: string;
   active: boolean;
   session_version: number;

@@ -17,8 +17,8 @@ import type { Gym, GymUser } from "./types";
  * matches nothing. Only the super admin code uses the gyms / gym_users functions further down.
  */
 
-export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries";
-const GYM_TABLES: GymTable[] = ["gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
+export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries" | "gym_deleted_payments";
+const GYM_TABLES: GymTable[] = ["gym_deleted_payments", "gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
 type Table = GymTable | "gyms" | "gym_users" | "gym_login_tries";
 type Row = { id: string; created_at: string } & Record<string, unknown>;
 type Where = Record<string, string>;
@@ -61,9 +61,19 @@ const idsOk = (where: Where) => Object.entries(where).every(([k, v]) => (k === "
 const FILE = path.join(process.cwd(), ".data", "gym.json");
 type Local = Partial<Record<Table, Row[]>>;
 
+/** A file from before there were roles: each gym's first login is its owner, as schema.sql does. */
+function withRoles(db: Local): Local {
+  const seen = new Set<unknown>();
+  for (const u of db.gym_users ?? []) {
+    u.role ??= seen.has(u.gym_id) ? "manager" : "owner";
+    seen.add(u.gym_id);
+  }
+  return db;
+}
+
 async function readLocal(): Promise<Local> {
   try {
-    return JSON.parse(await fs.readFile(FILE, "utf8")) as Local;
+    return withRoles(JSON.parse(await fs.readFile(FILE, "utf8")) as Local);
   } catch {
     return {};
   }
@@ -95,6 +105,7 @@ const UNIQUE: Partial<Record<Table, string[][]>> = {
   gym_users: [["phone"]],
   gym_members: [["gym_id", "phone"]],
   gym_payments: [["gym_id", "receipt_no"]],
+  gym_deleted_payments: [["gym_id", "receipt_no"]],
   gym_attendance: [["gym_id", "member_id", "day"]],
 };
 function checkUnique(rows: Row[], table: Table, row: Row) {

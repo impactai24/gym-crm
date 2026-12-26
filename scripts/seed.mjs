@@ -36,7 +36,7 @@ const hash = (pw) => {
   return `scrypt$${salt.toString("base64")}$${scryptSync(pw, salt, 32).toString("base64")}`;
 };
 
-const db = { gyms: [], gym_users: [], gym_plans: [], gym_members: [], gym_memberships: [], gym_payments: [], gym_reminders: [], gym_attendance: [], gym_plan_changes: [], gym_expenses: [], gym_enquiries: [] };
+const db = { gyms: [], gym_users: [], gym_plans: [], gym_members: [], gym_memberships: [], gym_payments: [], gym_reminders: [], gym_attendance: [], gym_plan_changes: [], gym_expenses: [], gym_enquiries: [], gym_deleted_payments: [] };
 
 function gym(name, extra) {
   const g = {
@@ -47,7 +47,7 @@ function gym(name, extra) {
   return g;
 }
 function login(g, name, phone, password, extra = {}) {
-  db.gym_users.push({ id: randomUUID(), gym_id: g.id, name, phone, password_hash: hash(password), active: true, session_version: 1, last_login_at: null, created_at: ts(-200), ...extra });
+  db.gym_users.push({ id: randomUUID(), gym_id: g.id, name, phone, role: "owner", password_hash: hash(password), active: true, session_version: 1, last_login_at: null, created_at: ts(-200), ...extra });
 }
 
 let G; // the gym the helpers below add to
@@ -92,7 +92,7 @@ const remind = (m, row, kind, on) => db.gym_reminders.push({ id: randomUUID(), g
 // ================= Gym 1: every scenario =================
 G = gym("Iron Paradise Gym", { city: "Karnal", address: "Main Market, Sector 12", whatsapp_phone: "9812345678", paid_till: day(40), admin_notes: "₹500/month. Pays by UPI.", attendance_on: true });
 login(G, "Ravi Arora", "9000000101", "iron-owner-1", { last_login_at: ts(-1, 9) });
-login(G, "Sonu (manager)", "9000000111", "iron-manager-1");
+login(G, "Sonu (manager)", "9000000111", "iron-manager-1", { role: "manager" });
 const P = {
   m1: plan("1 Month", 1, "month", 600),
   m3: plan("3 Months", 3, "month", 1600),

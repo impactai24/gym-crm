@@ -29,6 +29,7 @@ import { VisitCalendar } from "@/components/visit-calendar";
 import { PlanBar } from "@/components/art";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
 import { MemberFields } from "@/components/member-fields";
+import { OwnerOnly } from "@/components/owner-only";
 import { PhotoPicker, compressImage } from "@/components/photo-picker";
 import { Avatar, Status, PriceLine, SendFrom } from "@/components/ui";
 
@@ -191,19 +192,21 @@ export default function MemberView({
               onConfirm={() => run(() => setLeftAction(m.id, true)).then(() => undefined)}
             />
           )}
-          <ConfirmButton
-            className={`${SMALL} text-rose-700`}
-            label={
-              <>
-                <Trash2 size={13} /> Delete member
-              </>
-            }
-            question="Delete this member with all plans and payments? This cannot be undone."
-            onConfirm={async () => {
-              const ok = await run(() => deleteMemberAction(m.id));
-              if (ok) router.push("/members");
-            }}
-          />
+          <OwnerOnly>
+            <ConfirmButton
+              className={`${SMALL} text-rose-700`}
+              label={
+                <>
+                  <Trash2 size={13} /> Delete member
+                </>
+              }
+              question="Delete this member with all plans and payments? This cannot be undone."
+              onConfirm={async () => {
+                const ok = await run(() => deleteMemberAction(m.id));
+                if (ok) router.push("/members");
+              }}
+            />
+          </OwnerOnly>
         </div>
         <Problem message={error} />
       </section>
@@ -319,12 +322,14 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
             <button type="button" className={SMALL} onClick={() => setEditing(true)}>
               <Pencil size={13} /> Edit
             </button>
-            <ConfirmButton
-              className={`${SMALL} text-rose-700`}
-              label={<Trash2 size={13} aria-label="Delete plan" />}
-              question={payments.length ? `Delete this plan and its ${payments.length} payment(s)?` : "Delete this plan?"}
-              onConfirm={() => run(() => deleteMembershipAction(ms.id)).then(() => undefined)}
-            />
+            <OwnerOnly>
+              <ConfirmButton
+                className={`${SMALL} text-rose-700`}
+                label={<Trash2 size={13} aria-label="Delete plan" />}
+                question={payments.length ? `Delete this plan and its ${payments.length} payment(s)?` : "Delete this plan?"}
+                onConfirm={() => run(() => deleteMembershipAction(ms.id)).then(() => undefined)}
+              />
+            </OwnerOnly>
           </div>
         </div>
       </div>
@@ -350,12 +355,14 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
                 <Link href={`/receipt/${p.id}`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-dim hover:underline [@media(pointer:coarse)]:min-h-10">
                   <Receipt size={13} /> Receipt #{p.receipt_no}
                 </Link>
-                <ConfirmButton
-                  className="inline-flex size-7 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 [@media(pointer:coarse)]:size-10"
-                  label={<Trash2 size={14} aria-label="Delete payment" />}
-                  question="Delete this payment?"
-                  onConfirm={() => run(() => deletePaymentAction(p.id)).then(() => undefined)}
-                />
+                <OwnerOnly>
+                  <ConfirmButton
+                    className="inline-flex size-7 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 [@media(pointer:coarse)]:size-10"
+                    label={<Trash2 size={14} aria-label="Delete payment" />}
+                    question="Delete this payment?"
+                    onConfirm={() => run(() => deletePaymentAction(p.id)).then(() => undefined)}
+                  />
+                </OwnerOnly>
               </span>
             </li>
           ))}

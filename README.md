@@ -87,7 +87,7 @@ On a gym's page you can:
 
 - **Subscription:** press +1, +3, +6 or +12 months when the gym pays you. Months are added from the paid-till date (or from today if it has passed). The owner sees a notice from 7 days before the end; nothing is blocked.
 - **Details:** edit the gym's details and WhatsApp number, call or WhatsApp the gym.
-- **Logins:** add more logins (for example a manager), set a new password, turn a login off, or remove one. Each login needs its own mobile number. A new password or turning a login off signs that person out everywhere.
+- **Logins:** add more logins, each an *owner* or a *manager* (see below), set a new password, turn a login off, or remove one. Each login needs its own mobile number. A new password or turning a login off signs that person out everywhere.
 - **Pause:** a paused gym can't sign in (anyone signed in is sent out on their next tap). Its data is kept. **Turn back on** lets them in again.
 - **Delete:** removes the gym and all its members, payments and photos. You must type the gym's exact name first.
 
@@ -99,7 +99,10 @@ The gym list shows each gym's active members and this month's collection, with f
 - The super admin goes to the gym list; a gym login goes straight to its own gym.
 - 5 wrong passwords block that phone, computer or internet address from that login for 15 minutes. A phone that has signed in before is counted by itself, so a stranger's wrong tries never block the owner's own phone.
 - After 50 wrong tries in 15 minutes from devices that never signed in, all new devices have to wait. Setting a new password for a login (on the gym's page) lifts its blocks at once.
-- Gym owners can change their own password on **Settings**.
+- Everyone can change their own password on **Settings**.
+- **Owners** can do everything in their gym. **Managers** can't delete anything, or change the gym's settings and plans. They can still add members, renew, take payments, change a member's plan and mark attendance.
+- Deleted payments are listed at the bottom of **Payments** for owners, with who deleted each one and when.
+- **Updating from a version without roles:** run `supabase/schema.sql` again *before* deploying, or sign-in will ask for it. Each gym's oldest login becomes its owner and the others become managers; change this on the gym's page.
 
 ## How the main rules work
 

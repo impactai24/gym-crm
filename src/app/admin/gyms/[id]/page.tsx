@@ -70,6 +70,7 @@ export default async function AdminGymPage({ params }: { params: Promise<{ id: s
           id: u.id,
           name: u.name,
           phone: u.phone,
+          role: u.role,
           active: u.active,
           locked: locked[i]!,
           lastLogin: u.last_login_at ? fmtDateTime(u.last_login_at) : null,

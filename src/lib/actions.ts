@@ -8,12 +8,14 @@ import {
   currentGym,
   getSession,
   hashPassword,
+  isOwner,
   isSuperEmail,
   rememberDevice,
   signInSuper,
   signInUser,
   signOut,
   verifyPassword,
+  type Session,
 } from "./auth";
 import { bad, cleanPassword, Invalid, text } from "./checks";
 import { loadGym, type GymData } from "./data";
@@ -27,6 +29,7 @@ import {
   EXPENSE_CATEGORIES,
   PAY_MODES,
   type Attendance,
+  type DeletedPayment,
   type Enquiry,
   type Expense,
   type PlanChange,
@@ -51,16 +54,18 @@ export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string
 
 interface Ctx {
   gym: Gym;
+  session: Session;
   db: GymStore;
   /** This gym's members, plans, payments... */
   load: () => Promise<GymData>;
 }
 
 async function guard<T extends object>(fn: (c: Ctx) => Promise<T>): Promise<Result<T>> {
-  const gym = await currentGym();
+  const { session } = await getSession();
+  const gym = session?.gym;
   if (!gym) return { ok: false, error: "You are signed out. Refresh the page and sign in again." };
   try {
-    const out = await fn({ gym, db: gymStore(gym.id), load: () => loadGym(gym.id) });
+    const out = await fn({ gym, session, db: gymStore(gym.id), load: () => loadGym(gym.id) });
     revalidatePath("/", "layout");
     return { ok: true, ...out };
   } catch (e) {
@@ -68,6 +73,11 @@ async function guard<T extends object>(fn: (c: Ctx) => Promise<T>): Promise<Resu
     console.error(e);
     return { ok: false, error: e instanceof Error ? e.message : "Something went wrong. Try again." };
   }
+}
+
+/** Deleting, settings and plan prices are the owner's (or the super admin's), not a manager's. */
+function ownerOnly(c: Ctx) {
+  if (!isOwner(c.session)) bad("Only the gym's owner can do this.");
 }
 
 function rupees(v: unknown, label: string): number {
@@ -391,17 +401,55 @@ export async function setLeftAction(memberId: string, left: boolean): Promise<Re
   });
 }
 
+/**
+ * Deletes payments and keeps a note of each: what it was and who deleted it. The note is saved first, so
+ * a payment can never disappear without one; if the delete then fails, the notes of payments still there go again.
+ */
+async function noteDeleted(c: Ctx, payments: Payment[], deleted_with: DeletedPayment["deleted_with"], remove: () => Promise<void>) {
+  const names = new Map((await c.load()).members.map((m) => [m.id, m.name]));
+  const deleted_by = c.session.kind === "super" ? "Super admin" : c.session.user.name;
+  const notes: DeletedPayment[] = [];
+  try {
+    for (const p of payments) {
+      notes.push(
+        await c.db.insert<DeletedPayment>("gym_deleted_payments", {
+          receipt_no: p.receipt_no,
+          amount: p.amount,
+          mode: p.mode,
+          paid_on: p.paid_on,
+          member_name: names.get(p.member_id) ?? "",
+          deleted_with,
+          deleted_by,
+        }),
+      );
+    }
+    await remove();
+  } catch (e) {
+    try {
+      const left = new Set((await c.db.all<Payment>("gym_payments")).map((p) => p.receipt_no));
+      for (const n of notes) if (left.has(n.receipt_no)) await c.db.remove("gym_deleted_payments", n.id);
+    } catch (x) {
+      console.error("Could not take back the note of a deleted payment", x);
+    }
+    throw e;
+  }
+}
+
 export async function deleteMemberAction(memberId: string): Promise<Result> {
   return guard(async (c) => {
-    const member = (await c.load()).members.find((m) => m.id === memberId);
+    ownerOnly(c);
+    const { members, payments } = await c.load();
+    const member = members.find((m) => m.id === memberId);
     if (!member) bad("Member not found.");
-    // Supabase removes these through "on delete cascade"; the local file needs it done by hand.
-    await c.db.removeWhere("gym_attendance", "member_id", memberId);
-    await c.db.removeWhere("gym_plan_changes", "member_id", memberId);
-    await c.db.removeWhere("gym_reminders", "member_id", memberId);
-    await c.db.removeWhere("gym_payments", "member_id", memberId);
-    await c.db.removeWhere("gym_memberships", "member_id", memberId);
-    await c.db.remove("gym_members", memberId);
+    await noteDeleted(c, payments.filter((p) => p.member_id === memberId), "member", async () => {
+      // Supabase removes these through "on delete cascade"; the local file needs it done by hand.
+      await c.db.removeWhere("gym_attendance", "member_id", memberId);
+      await c.db.removeWhere("gym_plan_changes", "member_id", memberId);
+      await c.db.removeWhere("gym_reminders", "member_id", memberId);
+      await c.db.removeWhere("gym_payments", "member_id", memberId);
+      await c.db.removeWhere("gym_memberships", "member_id", memberId);
+      await c.db.remove("gym_members", memberId);
+    });
     if (member!.photo_path) await deletePhoto(member!.photo_path).catch(() => undefined);
     return {};
   });
@@ -457,11 +505,15 @@ export async function updateMembershipAction(id: string, input: MembershipEdit):
 
 export async function deleteMembershipAction(id: string): Promise<Result> {
   return guard(async (c) => {
-    if (!(await c.load()).memberships.some((m) => m.id === id)) bad("Membership not found. It may have been deleted.");
-    await c.db.removeWhere("gym_plan_changes", "membership_id", id);
-    await c.db.removeWhere("gym_reminders", "membership_id", id);
-    await c.db.removeWhere("gym_payments", "membership_id", id);
-    await c.db.remove("gym_memberships", id);
+    ownerOnly(c);
+    const { memberships, payments } = await c.load();
+    if (!memberships.some((m) => m.id === id)) bad("Membership not found. It may have been deleted.");
+    await noteDeleted(c, payments.filter((p) => p.membership_id === id), "plan", async () => {
+      await c.db.removeWhere("gym_plan_changes", "membership_id", id);
+      await c.db.removeWhere("gym_reminders", "membership_id", id);
+      await c.db.removeWhere("gym_payments", "membership_id", id);
+      await c.db.remove("gym_memberships", id);
+    });
     return {};
   });
 }
@@ -483,7 +535,10 @@ export async function addPaymentAction(membershipId: string, input: PaymentInput
 
 export async function deletePaymentAction(id: string): Promise<Result> {
   return guard(async (c) => {
-    await c.db.remove("gym_payments", id);
+    ownerOnly(c);
+    const payment = (await c.load()).payments.find((p) => p.id === id);
+    if (!payment) bad("Payment not found. It may have been deleted.");
+    await noteDeleted(c, [payment!], "payment", () => c.db.remove("gym_payments", id));
     return {};
   });
 }
@@ -512,6 +567,7 @@ export interface PlanInput {
 
 export async function savePlanAction(id: string | null, input: PlanInput): Promise<Result> {
   return guard(async (c) => {
+    ownerOnly(c);
     const name = text(input.name, 60);
     if (!name) bad("Enter a plan name, e.g. 1 Month.");
     const duration_value = Number(input.duration_value);
@@ -526,6 +582,7 @@ export async function savePlanAction(id: string | null, input: PlanInput): Promi
 
 export async function deletePlanAction(id: string): Promise<Result> {
   return guard(async (c) => {
+    ownerOnly(c);
     const { memberships } = await c.load();
     if (memberships.some((m) => m.plan_id === id)) bad("Members have used this plan, so it is kept for their history. Turn it off instead.");
     await c.db.remove("gym_plans", id);
@@ -549,6 +606,7 @@ export interface GymSettingsInput {
 /** Turns attendance on or off for this gym. Marks already made are kept. */
 export async function setAttendanceAction(on: boolean): Promise<Result> {
   return guard(async (c) => {
+    ownerOnly(c);
     await updateGym(c.gym.id, { attendance_on: Boolean(on) });
     return {};
   });
@@ -557,6 +615,7 @@ export async function setAttendanceAction(on: boolean): Promise<Result> {
 /** The gym's own settings. The WhatsApp number, status and subscription are the super admin's, so not here. */
 export async function saveSettingsAction(input: GymSettingsInput): Promise<Result> {
   return guard(async (c) => {
+    ownerOnly(c);
     const name = text(input.name, 80);
     if (!name) bad("Enter the gym name.");
     const reminder_days = Number(input.reminder_days);
@@ -762,6 +821,7 @@ export async function saveExpenseAction(id: string | null, input: ExpenseInput):
 
 export async function deleteExpenseAction(id: string): Promise<Result> {
   return guard(async (c) => {
+    ownerOnly(c);
     await c.db.remove("gym_expenses", id);
     return {};
   });
@@ -804,6 +864,7 @@ export async function updateEnquiryAction(id: string, change: { status: "open" |
 
 export async function deleteEnquiryAction(id: string): Promise<Result> {
   return guard(async (c) => {
+    ownerOnly(c);
     await c.db.remove("gym_enquiries", id);
     return {};
   });
