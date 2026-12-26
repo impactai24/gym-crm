@@ -72,10 +72,18 @@ function withRoles(db: Local): Local {
 }
 
 async function readLocal(): Promise<Local> {
+  let text: string;
   try {
-    return withRoles(JSON.parse(await fs.readFile(FILE, "utf8")) as Local);
+    text = await fs.readFile(FILE, "utf8");
+  } catch (e) {
+    // No file yet is a fresh start. Anything else must stop here: carrying on as if it were empty would save over it.
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw e;
+  }
+  try {
+    return withRoles(JSON.parse(text) as Local);
   } catch {
-    return {};
+    fail("The data file .data/gym.json is damaged, so nothing was changed. Put back a good copy, or delete it to start again.");
   }
 }
 
@@ -253,6 +261,7 @@ export function gymStore(gymId: string) {
   const scope = { gym_id: gymId };
   return {
     all: <T>(table: GymTable) => select<T>(table, scope),
+    one: async <T>(table: GymTable, id: string): Promise<T | null> => (await select<T>(table, { id, ...scope }))[0] ?? null,
     /** Only the rows whose date column falls in a period (attendance grows by the day, so it is never read whole). */
     between: <T>(table: GymTable, column: string, from: string, to: string) => select<T>(table, scope, { column, from, to }),
     insert: <T>(table: GymTable, row: Record<string, unknown>) => insertRow<T>(table, { ...row, gym_id: gymId }),
