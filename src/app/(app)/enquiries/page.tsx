@@ -18,7 +18,7 @@ export default async function EnquiriesPage() {
   const due = enquiriesDue(enquiries, today).length;
   return (
     <>
-      <PageHead title="Enquiries" sub={due ? `${due} to call today` : "People who asked about joining. Nobody to call today."} />
+      <PageHead title="Enquiries" art="enquiries" sub={due ? `${due} to call today` : "People who asked about joining. Nobody to call today."} />
       <EnquiriesView rows={rows} today={today} />
     </>
   );

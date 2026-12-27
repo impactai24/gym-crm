@@ -2,51 +2,76 @@ import Link from "next/link";
 import { diffDays } from "@/lib/dates";
 
 /*
- * Drawings made from gym equipment. Competition plates have fixed colours, and the app uses the
- * same ones for a member's status everywhere: green active, yellow ending soon, red expired.
+ * Drawings made from gym equipment, in thin lines only. A shape is filled with white just to hide the
+ * line behind it. The one bit of colour is the small dot of a member's status: green active, amber
+ * ending soon, red expired, the same as everywhere else in the app.
  */
-export const PLATE = { blue: "#1B3FAB", green: "#2A8C50", yellow: "#FFC52E", red: "#D13A2C", steel: "#C3CBD8", iron: "#17223B" } as const;
+const DOT = { green: "#10B981", yellow: "#F59E0B", red: "#F43F5E" } as const;
+const LINE = "#0F172A";
+const SOFT = "#94A3B8";
 
-// ---------------- Home: the loaded bar ----------------
+/** The pen every drawing uses. */
+const pen = { fill: "none", stroke: LINE, strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-export interface BarGroup {
+// ---------------- Home: the plate rack ----------------
+
+export interface PlateGroup {
   label: string;
   count: number;
   href: string;
   colour: "green" | "yellow" | "red";
 }
 
-/** One plate per group of members; more members, thicker plate. Each plate opens its list. */
-export function LoadedBar({ groups }: { groups: BarGroup[] }) {
-  const START = 34;
-  const ROOM = 284; // sleeve space for all the plates and the gaps between them
-  const GAP = 14;
-  const MIN = 68; // room for the label under a thin plate
-  const spare = ROOM - GAP * (groups.length - 1) - MIN * groups.length;
-  const total = groups.reduce((n, g) => n + g.count, 0);
-  let x = START;
+/** A weight plate seen from the front: rim, three grip holes and a round centre of 21. */
+const PlateFace = ({ cx, cy, r }: { cx: number; cy: number; r: number }) => {
+  const g = (r + 15) / 2; // the grip holes sit halfway between the centre and the rim
+  const at = (deg: number) => `${(cx + g * Math.cos((deg * Math.PI) / 180)).toFixed(2)} ${(cy + g * Math.sin((deg * Math.PI) / 180)).toFixed(2)}`;
+  const holes = [90, 210, 330].map((d) => `M${at(d - 24)}A${g} ${g} 0 0 1 ${at(d + 24)}`).join("");
+  return (
+    <>
+      <circle cx={cx} cy={cy} r={r} fill="#fff" />
+      <circle cx={cx} cy={cy} r={r - 4.5} stroke={SOFT} strokeWidth={1.25} />
+      <path d={holes} strokeWidth={7.5} />
+      <path d={holes} stroke="#fff" strokeWidth={4.7} />
+      <circle cx={cx} cy={cy} r="21" fill="#fff" />
+    </>
+  );
+};
+
+/** Plates standing in a rack, one stack per group of members; more members, more plates in the stack. Each stack opens its list. */
+export function PlateRack({ groups }: { groups: PlateGroup[] }) {
+  const FLOOR = 122;
+  const SLOT = 116;
+  const most = Math.max(1, ...groups.map((g) => g.count));
   return (
     <svg viewBox="0 0 360 172" className="block w-full max-w-[560px]" role="group" aria-label="Members by plan status">
-      <rect x="0" y="68" width="360" height="12" fill="#DCE2EC" />
-      <rect x="0" y="77" width="360" height="3" fill="#A9B4C6" />
-      <rect x="18" y="52" width="11" height="44" rx="2" fill="#DCE2EC" />
-      <rect x="25" y="52" width="4" height="44" rx="1" fill="#A9B4C6" />
+      {/* the rack: posts behind the plates, a rail under them, feet */}
+      <g {...pen} strokeWidth={1.5}>
+        {[4, 120, 236, 350].map((x) => (
+          <path key={x} d={`M${x} ${FLOOR}V62a3 3 0 0 1 6 0V${FLOOR}`} fill="#fff" />
+        ))}
+        <rect x="1" y={FLOOR} width="358" height="9" rx="3" fill="#fff" />
+        <path d={`M16 ${FLOOR + 9}v7M30 ${FLOOR + 9}v7M10 ${FLOOR + 16}h26M330 ${FLOOR + 9}v7M344 ${FLOOR + 9}v7M324 ${FLOOR + 16}h26`} />
+      </g>
       {groups.map((g, i) => {
-        const w = MIN + (total ? (spare * g.count) / total : spare / groups.length);
-        const h = 140 - i * 16;
-        const left = x;
-        x += w + GAP;
-        const ink = g.colour === "yellow" ? PLATE.iron : "#fff";
+        const r = 47 - i * 2;
+        const cx = 58 + i * SLOT;
+        const cy = FLOOR - r;
+        const behind = g.count ? Math.max(1, Math.round((3 * g.count) / most)) : 0;
         return (
           <Link key={g.label} href={g.href} aria-label={`${g.label}: ${g.count}`} className="group outline-none">
-            <rect x={left} y="0" width={w} height="172" fill="transparent" />
-            <rect x={left} y={74 - h / 2} width={w} height={h} rx="11" fill={PLATE[g.colour]} className="stroke-white/0 stroke-2 transition-[stroke] group-hover:stroke-white group-focus-visible:stroke-white" />
-            <rect x={left + w - 7} y={74 - h / 2 + 8} width="2" height={h - 16} fill="#000" opacity=".18" />
-            <rect x={left + 5} y={74 - h / 2 + 8} width="2" height={h - 16} fill="#fff" opacity=".35" />
-            <text x={left + w / 2} y="86" textAnchor="middle" fontSize="34" fontWeight="700" fill={ink} className="font-display">
+            <rect x={i * SLOT + 6} y="0" width={SLOT - 4} height="172" fill="transparent" />
+            <g {...pen} strokeWidth={1.5} className="transition-[stroke-width] group-hover:[stroke-width:2.2] group-focus-visible:[stroke-width:2.8]">
+              {Array.from({ length: behind }, (_, n) => (
+                <circle key={n} cx={cx + (behind - n) * 4.5} cy={cy} r={r} fill="#fff" />
+              ))}
+              <PlateFace cx={cx} cy={cy} r={r} />
+            </g>
+            <text x={cx} y={cy + (g.count > 99 ? 6.5 : 9)} textAnchor="middle" fontSize={g.count > 999 ? 15 : g.count > 99 ? 19 : 25} fontWeight="600" fill={LINE} className="font-display">
               {g.count}
             </text>
-            <text x={left + w / 2} y="165" textAnchor="middle" fontSize="14" fontWeight="500" fill="#fff">
+            <circle cx={cx - (g.label.length * 6.8) / 2 - 9} cy="158" r="3.5" fill={DOT[g.colour]} />
+            <text x={cx} y="162.5" textAnchor="middle" fontSize="12" fontWeight="500" fill="#475569">
               {g.label}
             </text>
           </Link>
@@ -58,21 +83,16 @@ export function LoadedBar({ groups }: { groups: BarGroup[] }) {
 
 // ---------------- Member: how much of the plan is used ----------------
 
-/** The plan as a bar: the clip slides from the start date to the end date. */
+/** The plan as a bar that fills from the start date to the end date. */
 export function PlanBar({ start, end, today, colour }: { start: string; end: string; today: string; colour: "green" | "yellow" | "red" }) {
   const days = diffDays(start, end) + 1;
   const day = Math.min(days, Math.max(1, diffDays(start, today) + 1));
-  const at = 14 + (292 * day) / days;
   return (
-    <div>
-      <svg viewBox="0 0 320 36" className="block w-full max-w-[560px]" aria-hidden="true">
-        <rect x="8" y="15" width="304" height="6" fill="#D5DBE5" />
-        <rect x="8" y="15" width={at - 8} height="6" fill={PLATE[colour]} />
-        <rect x="0" y="8" width="8" height="20" rx="2" fill="#A9B4C6" />
-        <rect x="312" y="8" width="8" height="20" rx="2" fill="#A9B4C6" />
-        <rect x={at - 6} y="1" width="12" height="34" rx="3" fill={PLATE[colour]} />
-      </svg>
-      <p className="mt-1.5 text-[13px] text-slate-600">
+    <div className="max-w-[560px]">
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div className={`h-full rounded-full ${colour === "green" ? "bg-slate-900" : colour === "yellow" ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: `${(day / days) * 100}%` }} />
+      </div>
+      <p className="mt-2 text-[13px] text-slate-500">
         Day {day} of {days}
       </p>
     </div>
@@ -82,22 +102,20 @@ export function PlanBar({ start, end, today, colour }: { start: string; end: str
 // ---------------- Plans: a plate, bigger for longer plans ----------------
 
 const monthsOf = (value: number, unit: "day" | "month") => (unit === "day" ? value / 30 : value);
-const plateColour = (months: number) => (months >= 12 ? PLATE.red : months >= 6 ? "#7A3FB8" : months >= 3 ? PLATE.yellow : months >= 1 ? PLATE.blue : PLATE.green);
 
 /** The plan's length printed on a plate, the way a weight is. Longer plan, bigger plate. */
 export function PlanPlate({ value, unit, off, className = "size-[84px]" }: { value: number; unit: "day" | "month"; off?: boolean; className?: string }) {
   const months = monthsOf(value, unit);
-  const r = months >= 12 ? 49 : months >= 6 ? 46 : months >= 3 ? 43 : months >= 1 ? 40 : 37;
-  const fill = off ? "#DDE2EA" : plateColour(months);
-  const ink = off ? "#5B677B" : fill === PLATE.yellow ? PLATE.iron : "#fff";
+  const r = months >= 12 ? 48 : months >= 6 ? 45 : months >= 3 ? 42 : months >= 1 ? 39 : 36;
+  const ink = off ? SOFT : LINE;
   return (
     <svg viewBox="0 0 100 100" className={`shrink-0 ${className}`} aria-hidden="true">
-      <circle cx="50" cy="50" r={r} fill={fill} />
-      <circle cx="50" cy="50" r={r - 5} fill="none" stroke={ink} strokeOpacity=".4" strokeWidth="1.5" />
-      <text x="50" y="55" textAnchor="middle" fontSize="33" fontWeight="700" fill={ink} className="font-display">
+      <circle cx="50" cy="50" r={r} {...pen} fill="#fff" stroke={ink} strokeWidth={2} />
+      <circle cx="50" cy="50" r={r - 5} {...pen} stroke="#CBD5E1" strokeWidth={1.25} />
+      <text x="50" y="54" textAnchor="middle" fontSize="29" fontWeight="600" fill={ink} className="font-display">
         {value}
       </text>
-      <text x="50" y="72" textAnchor="middle" fontSize="14" fontWeight="600" fill={ink}>
+      <text x="50" y="70" textAnchor="middle" fontSize="12.5" fontWeight="500" fill={off ? SOFT : "#475569"}>
         {unit === "day" ? (value === 1 ? "day" : "days") : value === 1 ? "month" : "months"}
       </text>
     </svg>
@@ -106,166 +124,236 @@ export function PlanPlate({ value, unit, off, className = "size-[84px]" }: { val
 
 // ---------------- Scenes ----------------
 
-const SidePlate = ({ x, h, w = 9, fill, cy }: { x: number; h: number; w?: number; fill: string; cy: number }) => (
-  <>
-    <rect x={x} y={cy - h / 2} width={w} height={h} rx="2.5" fill={fill} />
-    <rect x={x + w - 2.5} y={cy - h / 2 + 3} width="1.2" height={h - 6} fill="#000" opacity=".2" />
-  </>
-);
+const SidePlate = ({ x, h, w = 9, cy }: { x: number; h: number; w?: number; cy: number }) => <rect x={x} y={cy - h / 2} width={w} height={h} rx="3" fill="#fff" />;
 
-const Kettlebell = ({ x, y, fill, s = 1 }: { x: number; y: number; fill: string; s?: number }) => (
+const Kettlebell = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <path d="M-11 -30 L-8 -46 Q-7 -51 -2 -51 H2 Q7 -51 8 -46 L11 -30" fill="none" stroke={fill} strokeWidth="6" />
-    <path d="M-12 0 C-22 -6 -23 -34 0 -34 C23 -34 22 -6 12 0 Z" fill={fill} />
-    <circle cx="0" cy="-17" r="7.5" fill="#fff" opacity=".9" />
+    <path d="M-12 -29 L-9 -44 Q-7 -51 0 -51 Q7 -51 9 -44 L12 -29M-6 -32 L-4.5 -42 Q-4 -45 0 -45 Q4 -45 4.5 -42 L6 -32" />
+    <path d="M-12 0 C-23 -7 -22 -34 0 -34 C22 -34 23 -7 12 0 Z" fill="#fff" />
+    <circle cx="0" cy="-16" r="7" />
   </g>
 );
 
-const Dumbbell = ({ x, y, fill, bar = "#DCE2EC" }: { x: number; y: number; fill: string; bar?: string }) => (
+const Dumbbell = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
-    <rect x="14" y="-13" width="24" height="5" fill={bar} />
-    <rect x="0" y="-18" width="6" height="15" rx="1.5" fill={fill} />
-    <rect x="6" y="-21" width="9" height="21" rx="2" fill={fill} />
-    <rect x="37" y="-21" width="9" height="21" rx="2" fill={fill} />
-    <rect x="46" y="-18" width="6" height="15" rx="1.5" fill={fill} />
+    <path d="M15 -13H37M15 -8H37" />
+    <rect x="0" y="-18" width="6" height="15" rx="2" fill="#fff" />
+    <rect x="6" y="-21" width="9" height="21" rx="2.5" fill="#fff" />
+    <rect x="37" y="-21" width="9" height="21" rx="2.5" fill="#fff" />
+    <rect x="46" y="-18" width="6" height="15" rx="2" fill="#fff" />
   </g>
 );
 
-/** Sign-in: a squat rack with a loaded bar, on the blue wall. */
+/** Sign-in: a squat rack with a loaded bar. */
 export function RackScene({ className = "" }: { className?: string }) {
-  const upright = "#4767CB";
   const cy = 92;
   return (
     <svg viewBox="0 0 400 240" className={`block ${className}`} aria-hidden="true">
-      <rect x="0" y="216" width="400" height="24" fill="#15328A" />
-      {/* rack */}
-      <rect x="112" y="24" width="176" height="9" fill={upright} />
-      {[112, 278].map((x) => (
-        <g key={x}>
-          <rect x={x} y="24" width="10" height="192" fill={upright} />
-          <rect x={x - 16} y="208" width="42" height="8" fill={upright} />
-          {[50, 68, 122, 140, 158, 176].map((y) => (
-            <circle key={y} cx={x + 5} cy={y} r="1.8" fill="#1B3FAB" />
-          ))}
-        </g>
-      ))}
-      {/* bench */}
-      <rect x="156" y="164" width="88" height="13" rx="4" fill="#17223B" />
-      <path d="M168 177v39M232 177v39M160 212h16M224 212h16" stroke="#C3CBD8" strokeWidth="6" />
-      {/* bar on its hooks */}
-      <path d="M108 86v16h18M292 86v16h-18" fill="none" stroke="#F2B91D" strokeWidth="5" />
-      <rect x="34" y={cy - 3} width="332" height="6" fill="#DCE2EC" />
-      <rect x="34" y={cy + 1} width="332" height="2" fill="#A9B4C6" />
-      <SidePlate x={82} h={104} w={13} fill={PLATE.red} cy={cy} />
-      <SidePlate x={68} h={104} w={12} fill={PLATE.red} cy={cy} />
-      <SidePlate x={56} h={78} w={10} fill={PLATE.yellow} cy={cy} />
-      <SidePlate x={46} h={56} w={8} fill={PLATE.green} cy={cy} />
-      <SidePlate x={305} h={104} w={13} fill={PLATE.red} cy={cy} />
-      <SidePlate x={320} h={104} w={12} fill={PLATE.red} cy={cy} />
-      <SidePlate x={334} h={78} w={10} fill={PLATE.yellow} cy={cy} />
-      <SidePlate x={346} h={56} w={8} fill={PLATE.green} cy={cy} />
-      {/* floor */}
-      <Kettlebell x={48} y={216} fill="#17223B" s={0.9} />
-      <Kettlebell x={374} y={216} fill={PLATE.yellow} s={0.72} />
-      <Dumbbell x={294} y={216} fill="#17223B" />
+      <g {...pen} strokeWidth={1.5}>
+        <path d="M6 216H394" />
+        <path d="M24 224H120M150 224H214M262 224H372" stroke={SOFT} />
+        {/* rack */}
+        <rect x="112" y="24" width="176" height="9" rx="2" fill="#fff" />
+        {[112, 278].map((x) => (
+          <g key={x}>
+            <rect x={x} y="24" width="10" height="186" fill="#fff" />
+            <rect x={x - 16} y="208" width="42" height="8" rx="2" fill="#fff" />
+            {[46, 62, 124, 140, 156, 172, 188].map((y) => (
+              <circle key={y} cx={x + 5} cy={y} r="1.6" stroke={SOFT} />
+            ))}
+          </g>
+        ))}
+        {/* bench */}
+        <path d="M168 177v39M174 177v39M226 177v39M232 177v39" />
+        <rect x="156" y="164" width="88" height="13" rx="5" fill="#fff" />
+        <path d="M160 216h22M218 216h22" />
+        {/* bar on its hooks */}
+        <rect x="34" y={cy - 3} width="332" height="6" rx="2" fill="#fff" />
+        <path d="M106 84v18h20M294 84v18h-20" />
+        <path d="M176 89v6M182 89v6M188 89v6M212 89v6M218 89v6M224 89v6" stroke={SOFT} />
+        <SidePlate x={84} h={104} w={12} cy={cy} />
+        <SidePlate x={71} h={104} w={12} cy={cy} />
+        <SidePlate x={60} h={78} w={10} cy={cy} />
+        <SidePlate x={50} h={56} w={9} cy={cy} />
+        <SidePlate x={304} h={104} w={12} cy={cy} />
+        <SidePlate x={317} h={104} w={12} cy={cy} />
+        <SidePlate x={330} h={78} w={10} cy={cy} />
+        <SidePlate x={341} h={56} w={9} cy={cy} />
+        {/* floor */}
+        <Kettlebell x={48} y={216} s={0.9} />
+        <Kettlebell x={370} y={216} s={0.75} />
+        <Dumbbell x={298} y={216} />
+      </g>
     </svg>
   );
 }
 
-export type SceneName = "members" | "done" | "money" | "search" | "messages" | "plans" | "gyms" | "lost";
-
-const steel = "#A9B4C6";
-const pale = "#DCE2EC";
+export type SceneName = "members" | "done" | "money" | "search" | "messages" | "plans" | "gyms" | "lost" | "attendance" | "reports" | "enquiries" | "expenses" | "settings" | "admission" | "reminders";
 
 const SCENES: Record<SceneName, React.ReactNode> = {
   // An empty bar on the rack, waiting for plates.
   members: (
     <>
-      <path d="M52 100V26M128 100V26M40 100h24M116 100h24" stroke={steel} strokeWidth="7" />
-      <path d="M48 44v12h12M132 44v12h-12" fill="none" stroke={PLATE.yellow} strokeWidth="4" />
-      <rect x="12" y="45" width="156" height="6" fill={PLATE.iron} />
-      <rect x="28" y="39" width="5" height="18" rx="1" fill={PLATE.iron} />
-      <rect x="147" y="39" width="5" height="18" rx="1" fill={PLATE.iron} />
+      <path d="M49 100V26h6v74M125 100V26h6v74M40 100h24M116 100h24" />
+      <rect x="12" y="45" width="156" height="6" rx="2" fill="#fff" />
+      <path d="M46 42v13h14M134 42v13h-14" />
+      <rect x="27" y="38" width="6" height="20" rx="2" fill="#fff" />
+      <rect x="147" y="38" width="6" height="20" rx="2" fill="#fff" />
     </>
   ),
   // Bar down, work finished.
   done: (
     <>
-      <rect x="10" y="67" width="160" height="6" fill={PLATE.iron} />
-      <SidePlate x={42} h={60} w={12} fill={PLATE.green} cy={70} />
-      <SidePlate x={30} h={44} w={9} fill={PLATE.blue} cy={70} />
-      <SidePlate x={126} h={60} w={12} fill={PLATE.green} cy={70} />
-      <SidePlate x={141} h={44} w={9} fill={PLATE.blue} cy={70} />
-      <path d="m76 34 11 11 20-23" fill="none" stroke={PLATE.green} strokeWidth="7" />
+      <rect x="10" y="67" width="160" height="6" rx="2" fill="#fff" />
+      <SidePlate x={42} h={60} w={12} cy={70} />
+      <SidePlate x={31} h={44} w={9} cy={70} />
+      <SidePlate x={126} h={60} w={12} cy={70} />
+      <SidePlate x={140} h={44} w={9} cy={70} />
+      <circle cx="90" cy="34" r="17" />
+      <path d="m82 34 6 6 11-12" />
     </>
   ),
   money: (
     <>
-      <path d="M58 14h56v86l-9.3-7-9.4 7-9.3-7-9.3 7-9.4-7-9.3 7z" fill="#fff" stroke={steel} strokeWidth="3" />
-      <path d="M76 30h22M76 38h22M76 30h8a8 8 0 0 1 0 16h-8l15 13" fill="none" stroke={PLATE.blue} strokeWidth="4" />
-      <path d="M72 72h28M72 80h18" stroke={pale} strokeWidth="4" />
-      <ellipse cx="136" cy="95" rx="15" ry="5" fill={PLATE.yellow} />
-      <ellipse cx="136" cy="88" rx="15" ry="5" fill="#E0A000" />
-      <ellipse cx="136" cy="85" rx="15" ry="5" fill={PLATE.yellow} />
+      <path d="M58 14h56v86l-9.3-7-9.4 7-9.3-7-9.3 7-9.4-7-9.3 7z" fill="#fff" />
+      <path d="M76 30h22M76 38h22M76 30h8a8 8 0 0 1 0 16h-8l15 13" />
+      <path d="M72 72h28M72 80h18" stroke={SOFT} />
+      <path d="M121 84v10c0 3 7 5.5 15 5.5s15-2.5 15-5.5V84" />
+      <path d="M121 89c0 3 7 5.5 15 5.5s15-2.5 15-5.5" />
+      <ellipse cx="136" cy="84" rx="15" ry="5" fill="#fff" />
     </>
   ),
   search: (
     <>
-      <circle cx="62" cy="68" r="32" fill={pale} />
-      <circle cx="62" cy="68" r="26" fill="none" stroke={steel} strokeWidth="2" />
-      <circle cx="62" cy="68" r="6" fill="#fff" stroke={steel} strokeWidth="2" />
-      <path d="m123 65 22 24" stroke={PLATE.iron} strokeWidth="9" />
-      <circle cx="107" cy="46" r="23" fill="#fff" fillOpacity=".75" stroke={PLATE.blue} strokeWidth="6" />
+      <circle cx="62" cy="68" r="32" />
+      <circle cx="62" cy="68" r="26" stroke={SOFT} />
+      <circle cx="62" cy="68" r="6" />
+      <circle cx="107" cy="46" r="23" fill="#fff" />
+      <circle cx="107" cy="46" r="18" stroke={SOFT} />
+      <path d="m122 64 20 21a4 4 0 0 0 6-5l-20-21" />
     </>
   ),
   messages: (
     <>
-      <path d="M36 20h84v46H62L46 80V66H36z" fill="#fff" stroke={steel} strokeWidth="3" />
-      <path d="M50 36h56M50 49h34" stroke={pale} strokeWidth="5" />
-      <Kettlebell x={138} y={100} fill={PLATE.blue} s={0.85} />
+      <path d="M44 20h68a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H62L46 80V66h-2a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8z" fill="#fff" />
+      <path d="M50 37h56M50 49h34" stroke={SOFT} />
+      <Kettlebell x={138} y={100} s={0.85} />
     </>
   ),
   plans: (
     <>
-      <rect x="22" y="92" width="136" height="8" fill={steel} />
-      <circle cx="58" cy="62" r="30" fill={PLATE.red} />
-      <circle cx="58" cy="62" r="6" fill="#fff" />
-      <circle cx="104" cy="70" r="22" fill={PLATE.yellow} />
-      <circle cx="104" cy="70" r="5" fill="#fff" />
-      <circle cx="138" cy="77" r="15" fill={PLATE.green} />
-      <circle cx="138" cy="77" r="4" fill="#fff" />
+      <rect x="22" y="92" width="136" height="8" rx="2" />
+      <circle cx="58" cy="62" r="30" />
+      <circle cx="58" cy="62" r="24" stroke={SOFT} />
+      <circle cx="58" cy="62" r="6" />
+      <circle cx="110" cy="70" r="22" />
+      <circle cx="110" cy="70" r="17" stroke={SOFT} />
+      <circle cx="110" cy="70" r="5" />
+      <circle cx="147" cy="77" r="15" fill="#fff" />
+      <circle cx="147" cy="77" r="4" />
     </>
   ),
   gyms: (
     <>
-      <path d="M36 44h108v56H36z" fill="#fff" stroke={steel} strokeWidth="3" />
-      <path d="M30 24h120l6 22H24z" fill={PLATE.blue} />
-      <path d="M50 24h20l-2 22H46zM90 24h20l4 22H90zM132 24h18l6 22h-20z" fill="#4767CB" />
-      <path d="M52 60h34v24H52z" fill={pale} />
-      <path d="M102 100V60h26v40" fill={PLATE.iron} />
+      <path d="M36 46h108v54H36z" />
+      <path d="M32 24h116l8 16a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6z" fill="#fff" />
+      <path d="M62 24l-4 22M90 24v22M118 24l4 22" stroke={SOFT} />
+      <rect x="50" y="60" width="36" height="24" rx="2" />
+      <path d="M102 100V60h26v40M122 81v3" />
+    </>
+  ),
+  // The day's sheet with its ticks, and a kettlebell.
+  attendance: (
+    <>
+      <rect x="44" y="18" width="62" height="82" rx="6" fill="#fff" />
+      <rect x="62" y="11" width="26" height="13" rx="4" fill="#fff" />
+      <path d="m54 40 4 4 7-8M54 58l4 4 7-8M54 76l4 4 7-8" />
+      <path d="M73 41h23M73 59h23M73 77h23" stroke={SOFT} />
+      <Kettlebell x={136} y={100} s={0.85} />
+    </>
+  ),
+  // Plates piled up like the bars of a chart.
+  reports: (
+    <>
+      {[
+        [28, 2],
+        [68, 4],
+        [108, 6],
+      ].map(([x, n]) =>
+        Array.from({ length: n! }, (_, i) => <rect key={`${x}-${i}`} x={x} y={88 - i * 12.5} width="34" height="12.5" rx="4" fill="#fff" />),
+      )}
+      <path d="M30 58 66 34l18 8 40-32M112 9l12 1-1 12" />
+    </>
+  ),
+  enquiries: (
+    <>
+      <path d="M42 34h13l7 18-10 8a42 42 0 0 0 20 20l8-10 18 7v13a7 7 0 0 1-7 7C61 97 35 71 35 41a7 7 0 0 1 7-7z" fill="#fff" />
+      <path d="M92 12h48a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8h-28L98 64V52h-6a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z" fill="#fff" />
+      <path d="M98 27h36M98 38h22" stroke={SOFT} />
+    </>
+  ),
+  expenses: (
+    <>
+      <path d="M36 38 102 16a5 5 0 0 1 7 5v17" />
+      <rect x="30" y="38" width="96" height="62" rx="8" fill="#fff" />
+      <path d="M126 58h-20a11 11 0 0 0 0 22h20" fill="#fff" />
+      <circle cx="107" cy="69" r="3" />
+      <path d="M40 50h46M40 90h46" stroke={SOFT} />
+      <Dumbbell x={124} y={103} />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M24 34H156M24 64H156M24 94H156" stroke={SOFT} />
+      <SidePlate x={52} h={26} w={8} cy={34} />
+      <SidePlate x={61} h={18} w={7} cy={34} />
+      <SidePlate x={108} h={26} w={8} cy={64} />
+      <SidePlate x={117} h={18} w={7} cy={64} />
+      <SidePlate x={74} h={26} w={8} cy={90} />
+      <SidePlate x={83} h={18} w={7} cy={90} />
+    </>
+  ),
+  // A new member's card.
+  admission: (
+    <>
+      <rect x="30" y="22" width="96" height="68" rx="8" fill="#fff" />
+      <circle cx="56" cy="46" r="9" />
+      <path d="M40 76c0-11 6-16 16-16s16 5 16 16" />
+      <path d="M84 42h30M84 54h30M84 66h18" stroke={SOFT} />
+      <circle cx="132" cy="82" r="17" fill="#fff" />
+      <path d="M132 74v16M124 82h16" />
+    </>
+  ),
+  reminders: (
+    <>
+      <path d="M58 82V52a28 28 0 0 1 56 0v30l9 9H49z" fill="#fff" />
+      <path d="M77 91a9 9 0 0 0 18 0M86 24v-7M40 42c1-9 5-16 12-22M132 42c-1-9-5-16-12-22" />
+      <path d="M68 78V53a18 18 0 0 1 9-15" stroke={SOFT} />
     </>
   ),
   // A bar that has tipped over, with one plate rolling away.
   lost: (
     <>
       <g transform="rotate(-17 60 70)">
-        <rect x="2" y="67" width="122" height="6" fill={PLATE.iron} />
-        <SidePlate x={22} h={56} w={12} fill={PLATE.red} cy={70} />
-        <SidePlate x={11} h={40} w={9} fill={PLATE.yellow} cy={70} />
+        <rect x="2" y="67" width="122" height="6" rx="2" fill="#fff" />
+        <SidePlate x={22} h={56} w={12} cy={70} />
+        <SidePlate x={12} h={40} w={9} cy={70} />
       </g>
-      <circle cx="146" cy="76" r="24" fill={PLATE.red} />
-      <circle cx="146" cy="76" r="19" fill="none" stroke="#000" strokeOpacity=".16" strokeWidth="1.5" />
-      <circle cx="146" cy="76" r="5" fill="#fff" />
+      <circle cx="146" cy="76" r="24" />
+      <circle cx="146" cy="76" r="19" stroke={SOFT} />
+      <circle cx="146" cy="76" r="5" />
     </>
   ),
 };
 
 /** A small drawing for an empty list or a missing page. */
-export function Scene({ name, className = "w-40" }: { name: SceneName; className?: string }) {
+export function Scene({ name, className = "w-36" }: { name: SceneName; className?: string }) {
   return (
-    <svg viewBox="0 0 180 106" className={className} aria-hidden="true">
-      <rect x="0" y="100" width="180" height="3" fill={steel} />
-      {SCENES[name]}
+    <svg viewBox="0 0 180 106" className={`overflow-visible ${className}`} aria-hidden="true">
+      <g {...pen}>
+        <path d="M4 101H176" stroke={SOFT} />
+        {SCENES[name]}
+      </g>
     </svg>
   );
 }

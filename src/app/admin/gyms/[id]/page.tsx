@@ -80,5 +80,5 @@ export default async function AdminGymPage({ params }: { params: Promise<{ id: s
 
 /** A white backing, so a status stays readable on the phone's blue header. */
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex rounded-full bg-white px-2.5 py-0.5">{children}</span>;
+  return <span className="inline-flex">{children}</span>;
 }

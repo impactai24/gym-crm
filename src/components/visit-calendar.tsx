@@ -31,7 +31,7 @@ export function VisitCalendar({ month, days, today }: { month: string; days: Set
           return (
             <span
               key={d}
-              className={`flex aspect-square items-center justify-center rounded-full ${on ? "bg-good font-semibold text-white" : d > today ? "text-slate-400" : "text-slate-600"} ${d === today && !on ? "border border-navy" : ""}`}
+              className={`flex aspect-square items-center justify-center rounded-full ${on ? "bg-slate-900 font-semibold text-white" : d > today ? "text-slate-400" : "text-slate-600"} ${d === today && !on ? "border border-navy" : ""}`}
             >
               {Number(d.slice(8))}
               {on && <span className="sr-only"> came</span>}

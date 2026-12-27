@@ -95,12 +95,12 @@ export default function MemberView({
               <span className="absolute inset-0 flex items-center justify-center rounded-full bg-navy/50 text-[12px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Change</span>
             </button>
             <div className="min-w-0">
-              <h1 className="break-words font-display text-[26px] font-bold leading-[1.1] text-ink sm:text-[30px]">{m.name}</h1>
+              <h1 className="break-words font-display text-[26px] font-semibold leading-[1.1] text-ink sm:text-[30px]">{m.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-slate-600">
                 <a href={`tel:+91${m.phone}`} className="inline-flex items-center gap-1 font-medium hover:text-accent-dim">
                   <Phone size={13} /> {fmtPhone(m.phone)}
                 </a>
-                <a href={`https://wa.me/91${m.phone}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[#0B7F3C] hover:underline">
+                <a href={`https://wa.me/91${m.phone}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-slate-700 hover:underline">
                   <WhatsApp size={13} /> Chat
                 </a>
               </div>
@@ -158,7 +158,7 @@ export default function MemberView({
         <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-line pt-4 sm:grid-cols-4">
           <Fact label="Valid till" value={s.latest ? fmtDate(s.latest.end_date) : "—"} />
           <Fact label="Total paid" value={inr(s.paidTotal)} />
-          <Fact label="Fees due" value={inr(s.due)} tone={s.due > 0 ? "text-[#8A5A00]" : undefined} />
+          <Fact label="Fees due" value={inr(s.due)} tone={s.due > 0 ? "text-amber-700" : undefined} />
           <Fact label="Discount given" value={inr(discountTotal)} tone={discountTotal > 0 ? "text-good" : undefined} />
         </div>
 
@@ -238,7 +238,7 @@ export default function MemberView({
             {reminders.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 text-[13px] last:border-b-0">
                 <span className="flex items-center gap-2 text-slate-700">
-                  <WhatsApp size={14} className="text-[#0B7F3C]" /> {REMINDER_LABEL[r.kind]}
+                  <WhatsApp size={14} className="text-slate-700" /> {REMINDER_LABEL[r.kind]}
                 </span>
                 <span className="text-[13px] text-slate-500">{fmtDateTime(r.sent_at)}</span>
               </li>
@@ -257,7 +257,7 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: str
   return (
     <div className="min-w-0">
       <div className="text-[13px] font-medium text-slate-600">{label}</div>
-      <div className={`font-display text-[20px] font-bold leading-tight ${tone ?? "text-navy"}`}>{value}</div>
+      <div className={`font-display text-[20px] font-semibold leading-tight ${tone ?? "text-navy"}`}>{value}</div>
     </div>
   );
 }
@@ -290,7 +290,7 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
       <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:px-5 sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-[18px] font-bold leading-tight text-navy">{ms.plan_name}</span>
+            <span className="font-display text-[18px] font-semibold leading-tight text-navy">{ms.plan_name}</span>
             <span className="text-slate-600">{ms.kind === "new" ? "Admission" : "Renewal"}</span>
             {current && <Status tone="good">Current</Status>}
             {upcoming && <Status tone="warn">Starts {fmtDate(ms.start_date)}</Status>}
@@ -311,7 +311,7 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
             {ms.due > 0 && (
               <>
                 <span className="text-slate-500">, due </span>
-                <b className="text-[#8A5A00]">{inr(ms.due)}</b>
+                <b className="text-amber-700">{inr(ms.due)}</b>
               </>
             )}
           </div>
@@ -339,7 +339,7 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
         </ul>
       )}
       {payments.length > 0 && (
-        <ul className="border-t border-line bg-[#F6F8FA]">
+        <ul className="border-t border-line bg-slate-50">
           {payments.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5 text-[13px] last:border-b-0">
               <span className="text-slate-700">

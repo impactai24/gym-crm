@@ -36,7 +36,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHead
-        title="Payments"
+        title="Payments" art="money"
         sub={rangeLabel(r)}
         actions={
           <a href={`/api/export/payments?from=${r.from}&to=${r.to}`} className={SECONDARY}>

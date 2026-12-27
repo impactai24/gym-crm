@@ -40,7 +40,7 @@ export default function EnquiriesView({ rows, today }: { rows: Row[]; today: str
       <div className={TABS}>
         {lists.map((l) => (
           <button key={l.key} type="button" aria-pressed={show === l.key} onClick={() => setShow(l.key)} className={tab(show === l.key)}>
-            {l.label} <span className="font-normal text-slate-500">{rows.filter(l.test).length}</span>
+            {l.label} <span className="font-normal opacity-70">{rows.filter(l.test).length}</span>
           </button>
         ))}
       </div>

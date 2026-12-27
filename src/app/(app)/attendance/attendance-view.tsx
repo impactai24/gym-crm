@@ -105,7 +105,7 @@ export default function AttendanceView({
       <div className={TABS}>
         {TABS_LIST.map((t) => (
           <button key={t.key} type="button" aria-pressed={show === t.key && !q} onClick={() => (setShow(t.key), setQuery(""))} className={tab(show === t.key && !q)}>
-            {t.label} <span className="font-normal text-slate-500">{rows.filter(t.test).length}</span>
+            {t.label} <span className="font-normal opacity-70">{rows.filter(t.test).length}</span>
           </button>
         ))}
       </div>
@@ -136,7 +136,7 @@ export default function AttendanceView({
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-2.5 text-[13px] text-slate-600">
                       {r.away && show === "away" ? (
-                        <span className="font-semibold text-[#B02A1E]">
+                        <span className="font-semibold text-rose-700">
                           {r.daysAway! >= windowDays ? `${windowDays}+` : r.daysAway} days away
                         </span>
                       ) : r.pausedTill ? (
@@ -144,7 +144,7 @@ export default function AttendanceView({
                       ) : (
                         <Status tone={STATUS_TONE[r.status]}>{statusText(r.status, r.daysLeft)}</Status>
                       )}
-                      {r.due > 0 && <span className="font-semibold text-[#8A5A00]">{inr(r.due)} due</span>}
+                      {r.due > 0 && <span className="font-semibold text-amber-700">{inr(r.due)} due</span>}
                       {show === "away" && <span>{r.lastVisit ? `last came ${fmtShort(r.lastVisit)}` : "never marked in"}</span>}
                     </div>
                   </div>

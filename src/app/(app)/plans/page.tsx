@@ -20,7 +20,7 @@ export default async function PlansPage() {
   );
   return (
     <>
-      <PageHead title="Plans" sub="Your membership plans and their normal price. You can still give a discount at admission or renewal." />
+      <PageHead title="Plans" art="plans" sub="Your membership plans and their normal price. You can still give a discount at admission or renewal." />
       <PlansView plans={plans} usage={usage} running={summaries.filter((s) => s.status !== "left" && s.memberships.some((m) => m.start_date <= today && m.end_date >= today)).length} />
     </>
   );

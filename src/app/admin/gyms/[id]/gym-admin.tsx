@@ -48,7 +48,7 @@ function Subscription({ gym, today }: { gym: GymLite; today: string }) {
     <section className={`${CARD} p-4 sm:p-5`}>
       <p className={SECTION}>Subscription</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="font-display text-[21px] font-bold text-navy">{gym.paid_till ? fmtDate(gym.paid_till) : "No end date"}</span>
+        <span className="font-display text-[21px] font-semibold text-navy">{gym.paid_till ? fmtDate(gym.paid_till) : "No end date"}</span>
         {gym.paid_till && <Status tone={sub.tone}>{sub.due ? sub.label : "Paid"}</Status>}
       </div>
       <p className="mt-1 text-[13px] text-slate-500">When the gym pays you, add the months here. It counts on from the current end date.</p>

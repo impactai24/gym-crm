@@ -92,8 +92,8 @@ export default function SettingsForm({ gym, storage }: { gym: GymSettings; stora
             <input id="s-phone" type="tel" inputMode="tel" autoComplete="off" className={FIELD} value={v.phone} onChange={(e) => set({ phone: e.target.value })} placeholder="Printed on receipts" />
             <p className={HINT}>In messages as {"{gym_phone}"}. Empty = the WhatsApp number.</p>
           </div>
-          <div className="sm:col-span-2 flex items-start gap-3 rounded-2xl bg-good-bg px-4 py-3 text-[14px] text-slate-700">
-            <WhatsApp size={18} className="mt-0.5 shrink-0 text-[#0B7F3C]" />
+          <div className="sm:col-span-2 flex items-start gap-3 rounded-2xl bg-paper px-4 py-3 text-[14px] text-slate-700">
+            <WhatsApp size={18} className="mt-0.5 shrink-0 text-slate-700" />
             <span>
               {v.whatsapp_phone ? (
                 <>
@@ -139,7 +139,7 @@ export default function SettingsForm({ gym, storage }: { gym: GymSettings; stora
                 </button>
               </div>
               <textarea id={`s-${t.key}`} rows={5} className={FIELD} value={v[t.key]} onChange={(e) => set({ [t.key]: e.target.value })} />
-              <div className="mt-2 whitespace-pre-line rounded-2xl rounded-tl-sm bg-[#DCF8C6] px-3.5 py-2.5 text-[13px] text-slate-800" aria-label={`${t.title} preview`}>
+              <div className="mt-2 whitespace-pre-line rounded-2xl rounded-tl-sm bg-slate-100 px-3.5 py-2.5 text-[13px] text-slate-800" aria-label={`${t.title} preview`}>
                 {fillTemplate(v[t.key] || DEFAULT_TEMPLATES[t.key], sample)}
               </div>
             </div>

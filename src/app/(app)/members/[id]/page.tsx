@@ -29,8 +29,8 @@ export default async function MemberPage({
 
   return (
     <>
-      <div className="-mx-4 -mt-5 mb-4 gym-lines gym-lines-below bg-accent px-4 pb-2 sm:mx-0 sm:mt-0 sm:bg-transparent sm:bg-none sm:p-0">
-        <Link href="/members" className="inline-flex h-9 items-center gap-1.5 text-[14px] font-semibold text-white/90 hover:underline sm:text-slate-600">
+      <div className="mb-2 -mt-2">
+        <Link href="/members" className="inline-flex h-9 items-center gap-1.5 text-[14px] font-semibold text-slate-600 hover:text-navy">
           <ArrowLeft size={16} /> All members
         </Link>
       </div>

@@ -55,7 +55,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHead title="Gyms" sub={`${count.active} active, ${count.suspended} paused`} />
+      <PageHead title="Gyms" art="gyms" sub={`${count.active} active, ${count.suspended} paused`} />
 
       <Figures cols="grid-cols-2 lg:grid-cols-4">
         <Figure label="Gyms" value={count.all} sub={`${count.active} active`} href="/admin?f=all" />
@@ -83,7 +83,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               className={tab(on)}
             >
               {x.label}
-              <span className="font-normal text-slate-500">{count[x.key]}</span>
+              <span className="font-normal opacity-70">{count[x.key]}</span>
             </Link>
           );
         })}
@@ -102,10 +102,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map(({ g, st, sub, owner: o }) => (
             <li key={g.id}>
-              <Link href={`/admin/gyms/${g.id}`} className={`${CARD} block p-4 hover:border-accent`}>
+              <Link href={`/admin/gyms/${g.id}`} className={`${CARD} tile-lift block h-full p-4 sm:p-5`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-display text-[18px] font-bold leading-tight text-navy">{g.name}</p>
+                    <p className="truncate font-display text-[18px] font-semibold leading-tight text-navy">{g.name}</p>
                     <p className="truncate text-[13px] text-slate-500">
                       {[g.city, `added ${fmtShort(g.created_at.slice(0, 10))}`].filter(Boolean).join(", ")}
                     </p>
@@ -114,15 +114,15 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-3">
                   <div>
-                    <div className="font-display text-[20px] font-bold leading-tight text-good">{st?.active_members ?? 0}</div>
+                    <div className="font-display text-[20px] font-semibold leading-tight text-good">{st?.active_members ?? 0}</div>
                     <div className="text-[13px] text-slate-600">Active</div>
                   </div>
                   <div>
-                    <div className="font-display text-[20px] font-bold leading-tight text-navy">{st?.members ?? 0}</div>
+                    <div className="font-display text-[20px] font-semibold leading-tight text-navy">{st?.members ?? 0}</div>
                     <div className="text-[13px] text-slate-600">Members</div>
                   </div>
                   <div>
-                    <div className="truncate font-display text-[20px] font-bold leading-tight text-navy">{inr(st?.month_collection ?? 0)}</div>
+                    <div className="truncate font-display text-[20px] font-semibold leading-tight text-navy">{inr(st?.month_collection ?? 0)}</div>
                     <div className="text-[13px] text-slate-600">This month</div>
                   </div>
                 </div>

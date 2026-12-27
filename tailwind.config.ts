@@ -1,24 +1,24 @@
 import type { Config } from "tailwindcss";
 
-// Colours of competition weight plates on a grey gym floor. Blue is the app, yellow is the
-// main thing to press or the thing picked. Statuses use green, yellow and red (see PLATE in components/art.tsx).
+// The CreateVerse CRM look: near-black ink for everything you press, slate text, white tiles on a pale
+// ground. Colour is only for a status (green, amber, red). See globals.css for tiles and buttons.
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        ink: "#17223B",
-        navy: "#17223B",
-        paper: "#ECEFF3",
-        line: "#D9DEE7",
-        accent: { DEFAULT: "#1B3FAB", dim: "#15328A", tint: "#E8EDFA" },
-        good: { DEFAULT: "#1F7040", bg: "#E2F2E8", dot: "#2A8C50" },
-        plate: { yellow: "#FFC52E", red: "#D13A2C" },
+        ink: "#0F172A",
+        navy: "#0F172A",
+        paper: "#F4F6F8",
+        line: "#E8EDF3",
+        accent: { DEFAULT: "#0F172A", dim: "#1E293B", tint: "#F1F5F9" },
+        good: { DEFAULT: "#047857", bg: "#ECFDF5" },
       },
-      borderRadius: { lg: "8px", xl: "12px", "2xl": "16px" },
+      borderRadius: { lg: "10px", xl: "12px", "2xl": "20px" },
+      boxShadow: { pop: "0 8px 24px -6px rgb(15 23 42 / 0.16), 0 0 0 1px rgb(15 23 42 / 0.06)" },
       fontFamily: {
-        sans: ["var(--font-figtree)", "sans-serif"],
-        display: ["var(--font-figtree)", "sans-serif"],
+        sans: ["var(--font-poppins)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-poppins)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
     },
   },

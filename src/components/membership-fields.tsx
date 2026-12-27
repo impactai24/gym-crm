@@ -107,7 +107,7 @@ export function MembershipFields({
 
   if (plans.length === 0) {
     return (
-      <p className="rounded-xl bg-[#FDF3D3] px-4 py-3 text-sm text-[#5E3E00]">
+      <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
         No plans yet. Add your plans (e.g. 1 Month ₹600) on the <a className="font-semibold underline" href="/plans">Plans</a> page first.
       </p>
     );
@@ -127,26 +127,26 @@ export function MembershipFields({
                 role="radio"
                 aria-checked={on}
                 onClick={() => set({ plan_id: p.id, quantity: 1 })}
-                className={`flex min-w-0 flex-col items-center rounded-2xl px-1 pb-2 pt-2 text-center transition-colors sm:w-[92px] ${on ? "bg-[#FFEBB0]" : "hover:bg-paper"}`}
+                className={`flex min-w-0 flex-col items-center rounded-2xl border px-1 pb-2 pt-2 text-center transition-colors sm:w-[96px] ${on ? "border-slate-900 bg-white shadow-[0_0_0_1px_#0f172a]" : "border-transparent hover:bg-paper"}`}
               >
                 <span className="relative">
                   <PlanPlate value={p.duration_value} unit={p.duration_unit} className="size-[60px]" />
                   {on && (
                     <svg viewBox="0 0 20 20" className="absolute -right-1 -top-1 size-5" aria-hidden="true">
-                      <circle cx="10" cy="10" r="9" fill="#17223B" stroke="#fff" strokeWidth="2" />
+                      <circle cx="10" cy="10" r="9" fill="#0F172A" stroke="#fff" strokeWidth="2" />
                       <path d="m6 10.2 2.8 2.8 5-5.6" fill="none" stroke="#fff" strokeWidth="2" />
                     </svg>
                   )}
                 </span>
                 <span className="mt-1 w-full truncate text-[12px] font-medium text-slate-600">{p.name}</span>
-                <span className="text-[14px] font-bold leading-tight text-navy">{inr(p.price)}</span>
+                <span className="text-[14px] font-semibold leading-tight text-navy">{inr(p.price)}</span>
               </button>
             );
           })}
         </div>
         <div className="mt-3 flex items-center gap-3">
           <span className="text-[13px] font-semibold text-navy">How many times</span>
-          <div className="inline-flex items-center rounded-full border border-[#B9C2D0] bg-white">
+          <div className="inline-flex items-center rounded-full border border-slate-900/[0.13] bg-white">
             <button type="button" aria-label="One less" disabled={form.quantity <= 1} onClick={() => set({ quantity: form.quantity - 1 })} className="flex size-9 items-center justify-center text-navy/70 hover:text-navy disabled:opacity-30">
               <Minus size={16} />
             </button>
@@ -219,7 +219,7 @@ export function MembershipFields({
       <div className="rounded-2xl bg-paper p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] font-semibold text-navy">Total to pay</span>
-          <span className="font-display text-[18px] font-bold text-navy">{inr(payable)}</span>
+          <span className="font-display text-[18px] font-semibold text-navy">{inr(payable)}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="col-span-2 sm:col-span-1">
@@ -234,7 +234,7 @@ export function MembershipFields({
                 value={form.amount}
                 onChange={(e) => set({ amount: e.target.value.replace(/[^\d]/g, ""), amountTouched: true })}
               />
-              <button type="button" onClick={() => set({ amount: String(payable), amountTouched: false })} className="shrink-0 rounded-xl bg-accent-tint px-3 text-[13px] font-semibold text-accent-dim  hover:bg-[#D8E0F6]">
+              <button type="button" onClick={() => set({ amount: String(payable), amountTouched: false })} className="shrink-0 rounded-xl bg-accent-tint px-3 text-[13px] font-semibold text-accent-dim  hover:bg-slate-200">
                 Full
               </button>
             </div>
@@ -260,7 +260,7 @@ export function MembershipFields({
             </button>
           ))}
         </div>
-        <p className={`mt-3 text-[13px] font-semibold ${balance > 0 ? "text-[#8A5A00]" : balance < 0 ? "text-rose-600" : "text-good"}`}>
+        <p className={`mt-3 text-[13px] font-semibold ${balance > 0 ? "text-amber-700" : balance < 0 ? "text-rose-600" : "text-good"}`}>
           {balance > 0
             ? `Balance ${inr(balance)} will show as due.`
             : balance < 0

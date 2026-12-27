@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /*
- * Gym Manager's own icons. One drawing style for all of them: a 24 grid, a 2px line with square
- * corners, and a light tint inside the main shape. Use them inside buttons, tabs and notes.
+ * Gym Manager's own icons: thin lines only, no fill and no colour of their own, on a 24 grid. They take
+ * the colour of the text beside them.
  */
 
 export interface IconProps {
@@ -13,9 +13,9 @@ export interface IconProps {
 }
 export type IconType = React.ComponentType<IconProps>;
 
-/** `tint` is the shape that gets the light fill; `line` is drawn on top without a fill. */
-function icon(name: string, tint: ReactNode, line?: ReactNode): IconType {
-  const Icon = ({ size = 24, strokeWidth = 2, className, "aria-label": label }: IconProps) => (
+/** `shape` is the main outline and `line` the details; both are only lines. */
+function icon(name: string, shape: ReactNode, line?: ReactNode): IconType {
+  const Icon = ({ size = 24, strokeWidth = 1.75, className, "aria-label": label }: IconProps) => (
     <svg
       viewBox="0 0 24 24"
       width={size}
@@ -23,17 +23,14 @@ function icon(name: string, tint: ReactNode, line?: ReactNode): IconType {
       fill="none"
       stroke="currentColor"
       strokeWidth={strokeWidth}
-      strokeLinejoin="miter"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={`shrink-0 ${className ?? ""}`}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      {tint && (
-        <g fill="currentColor" fillOpacity={0.16}>
-          {tint}
-        </g>
-      )}
+      {shape}
       {line}
     </svg>
   );
@@ -50,6 +47,9 @@ const person = (
 const calendar = <path d="M3 5h18v16H3z" />;
 const calendarLines = "M3 10h18M8 2.5V7M16 2.5V7";
 
+/** The app's own mark, the same loaded bar as the app icon. */
+export const Barbell = icon("Barbell", <path d="M7.5 5h1a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 8.5 19h-1A1.5 1.5 0 0 1 6 17.5v-11A1.5 1.5 0 0 1 7.5 5zM15.5 5h1A1.5 1.5 0 0 1 18 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 15.5 5z" />, <path d="M10 12h4M6 8.5H4.5A1.5 1.5 0 0 0 3 10v4a1.5 1.5 0 0 0 1.5 1.5H6M18 8.5h1.5A1.5 1.5 0 0 1 21 10v4a1.5 1.5 0 0 1-1.5 1.5H18M3 12H1.5M21 12h1.5" />);
+
 // Tabs and places
 export const Home = icon("Home", <path d="M5 10.5V20h14v-9.5L12 5z" />, <path d="M2.5 12.5 12 4l9.5 8.5M10 20v-6h4v6" />);
 export const Users = icon("Users", person, <path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.4c2.3.8 3.5 2.7 3.5 5.6" />);
@@ -64,7 +64,7 @@ export const Settings = icon(
   </>,
   <path d="M3 7h10M19 7h2M3 17h2M11 17h10" />,
 );
-export const MoreHorizontal = icon("MoreHorizontal", null, <path d="M3.5 12h3M10.5 12h3M17.5 12h3" strokeWidth={3.2} />);
+export const MoreHorizontal = icon("MoreHorizontal", null, <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={2.4} />);
 export const Store = icon("Store", <path d="M3 4h18l1 6H2z" />, <path d="M4 10v11h16V10M10 21v-6h4v6" />);
 export const Database = icon("Database", <ellipse cx="12" cy="6" rx="8" ry="3" />, <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />);
 
@@ -110,14 +110,14 @@ export const Receipt = icon("Receipt", <path d="M5 3h14v18l-2.3-2-2.4 2-2.3-2-2.
 export const CalendarCheck = icon("CalendarCheck", calendar, <path d={`${calendarLines}M8 15.2l2.8 2.8 5-5.3`} />);
 export const Chart = icon("Chart", <path d="M5 12h4v8H5zM10.5 4h4v16h-4zM16 9h4v11h-4z" />, <path d="M2.5 21.5h19" />);
 export const Wallet = icon("Wallet", <path d="M3 7h18v13H3z" />, <path d="M3 7l12-4v4M21 11.5h-5v4h5" />);
-export const PhoneCall = icon("PhoneCall", <path d="M5 4h4l2 5-2.5 2a12 12 0 0 0 5 5l2-2.5 5 2v4a1.5 1.5 0 0 1-1.5 1.5C10.500 21 4 13.500 3.500 5.500A1.500 1.500 0 0 1 5 4z" />, <path d="M14 3a7 7 0 0 1 7 7M14 7a3 3 0 0 1 3 3" />);
+export const PhoneCall = icon("PhoneCall", <path d="M5 4h4l2 5-2.5 2a12 12 0 0 0 5 5l2-2.5 5 2v4a1.5 1.5 0 0 1-1.5 1.5C10.5 21 4 13.5 3.5 5.5A1.5 1.5 0 0 1 5 4z" />, <path d="M14 3a7 7 0 0 1 7 7M14 7a3 3 0 0 1 3 3" />);
 export const ChevronRight = icon("ChevronRight", null, <path d="m9 5 7 7-7 7" />);
 export const CheckCircle2 = icon("CheckCircle2", <circle cx="12" cy="12" r="9" />, <path d="m7.5 12 3.2 3.2 6-6.4" />);
 export const Info = icon("Info", <circle cx="12" cy="12" r="9" />, <path d="M12 11v6M12 7v2" />);
 
-/** The WhatsApp mark, so the button says where it goes. */
-export const WhatsApp: IconType = ({ size = 24, className, "aria-label": label }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={`shrink-0 ${className ?? ""}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z" />
-  </svg>
+/** The WhatsApp sign as a line: a chat bubble with a phone in it. */
+export const WhatsApp = icon(
+  "WhatsApp",
+  <path d="M3.5 20.5 4.8 16A8.8 8.8 0 1 1 8.1 19.3z" />,
+  <path d="M9.3 8.2h1.2l.8 2-.9.9a5 5 0 0 0 2.6 2.6l.9-.9 2 .8v1.2a1 1 0 0 1-1 1A6.7 6.7 0 0 1 8.3 9.2a1 1 0 0 1 1-1z" strokeWidth={1.4} />,
 );

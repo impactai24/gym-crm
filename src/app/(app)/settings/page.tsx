@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   const user = session.kind === "user" ? session.user : null;
   return (
     <>
-      <PageHead title="Settings" sub="Gym details, when reminders go out, and the WhatsApp message wording." />
+      <PageHead title="Settings" art="settings" sub="Gym details, when reminders go out, and the WhatsApp message wording." />
       <AttendanceSwitch on={Boolean(gym.attendance_on)} />
       <SettingsForm
         gym={{

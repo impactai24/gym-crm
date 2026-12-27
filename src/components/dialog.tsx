@@ -36,7 +36,7 @@ export function Dialog({
   }, [onClose]);
   const Box = onSubmit ? "form" : "div";
   return (
-    <div className="dialog-overlay fixed inset-0 z-50 flex items-end justify-center bg-navy/60 sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="dialog-overlay fixed inset-0 z-50 flex items-end justify-center bg-navy/40 sm:items-center sm:p-4" onMouseDown={onClose}>
       <Box
         onSubmit={onSubmit}
         onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
@@ -48,7 +48,7 @@ export function Dialog({
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="font-display text-[21px] font-bold leading-tight text-navy">{title}</h2>
+            <h2 className="font-display text-[18px] tracking-tight font-semibold leading-tight text-navy">{title}</h2>
             {sub && <div className="mt-0.5 text-sm text-slate-500">{sub}</div>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="flex size-9 shrink-0 items-center justify-center rounded-full text-navy hover:bg-navy/[0.06]">
@@ -139,7 +139,7 @@ export function ConfirmButton({
     );
   }
   // Thumb-sized on touch screens: a wrong tap here deletes something.
-  const size = "inline-flex h-7 items-center rounded-full px-2.5 font-semibold [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:px-3.5 [@media(pointer:coarse)]:text-[13px]";
+  const size = "inline-flex h-7 items-center rounded-lg px-2.5 font-semibold [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:px-3.5 [@media(pointer:coarse)]:text-[13px]";
   return (
     <span className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 px-2.5 py-1.5 text-[13px] text-rose-800 border border-rose-200">
       <span>{question}</span>

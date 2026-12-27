@@ -19,7 +19,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const collected = payments.filter((p) => p.paid_on >= r.from && p.paid_on <= r.to).reduce((n, p) => n + p.amount, 0);
   return (
     <>
-      <PageHead title="Expenses" sub={rangeLabel(r)} />
+      <PageHead title="Expenses" art="expenses" sub={rangeLabel(r)} />
       <RangeTabs path="/expenses" r={r} today={today} />
       <Figures cols="grid-cols-3">
         <Figure label="Spent" value={inr(spent)} sub={`${expenses.length} ${expenses.length === 1 ? "entry" : "entries"}`} />

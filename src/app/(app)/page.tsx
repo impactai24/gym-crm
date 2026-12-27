@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { BellRing, Search } from "@/components/icons";
-import { LoadedBar } from "@/components/art";
+import { PlateRack } from "@/components/art";
 import { DuesRow, RenewalRow } from "@/components/member-rows";
 import { Avatar, Empty, Panel, Figure, Figures } from "@/components/ui";
 import { EXPIRED_FOLLOW_UP_DAYS, birthdays, enquiriesDue, getGym, notComing, reminderQueue, renewalOrder } from "@/lib/data";
 import { fmtDay, fmtShort, istDate, monthStart, todayIST } from "@/lib/dates";
-import { FIELD } from "@/lib/look";
+import { CARD, FIELD, SMALL, SMALL_PRIMARY } from "@/lib/look";
 import { inr } from "@/lib/money";
 import { payModeLabel } from "@/lib/types";
 
@@ -53,19 +53,19 @@ export default async function Dashboard() {
 
   return (
     <>
-      <section className="-mx-4 -mt-5 gym-lines gym-lines-below bg-accent text-white sm:mx-0 sm:mt-0 sm:overflow-hidden sm:rounded-2xl">
-        <div className="grid gap-x-10 gap-y-4 px-4 pb-4 pt-2 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,470px)] xl:items-center">
+      <section className={`${CARD} gym-lines overflow-hidden`}>
+        <div className="grid gap-x-10 gap-y-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,470px)] xl:items-center">
           <div>
-            <h1 className="font-display text-[28px] font-bold leading-[1.1] sm:text-[34px]">{fmtDay(today)}</h1>
-            <p className="mt-1 text-[15px] text-white/80">
+            <h1 className="font-display text-[22px] font-semibold leading-tight tracking-tight text-navy sm:text-[26px]">{fmtDay(today)}</h1>
+            <p className="mt-1 text-[14px] text-slate-500">
               {present.length} member{present.length === 1 ? "" : "s"}
             </p>
             <form action="/members" className="relative mt-4 max-w-md">
-              <Search size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600" />
-              <input name="q" className={`${FIELD} h-12 !rounded-full border-white pl-11`} placeholder="Search member by name or phone" aria-label="Find a member" />
+              <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input name="q" className={`${FIELD} h-11 !rounded-full !pl-11`} placeholder="Search name or phone" aria-label="Find a member" />
             </form>
           </div>
-          <LoadedBar
+          <PlateRack
             groups={[
               { label: "Active", count: active.length, href: "/members?status=active", colour: "green" },
               { label: "Ending soon", count: expiring.length, href: "/members?status=expiring", colour: "yellow" },
@@ -74,33 +74,33 @@ export default async function Dashboard() {
           />
         </div>
         {queue.renewals.length > 0 && (
-          <Link href="/reminders" className="flex items-center gap-3 bg-plate-yellow px-4 py-3 text-navy hover:bg-[#F5B400] focus-visible:-outline-offset-2 sm:px-7">
-            <BellRing size={24} />
+          <Link href="/reminders" className="flex items-center gap-3 border-t border-line bg-slate-50 px-4 py-3 text-navy hover:bg-slate-100 focus-visible:-outline-offset-2 sm:px-6">
+            <BellRing size={22} />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold leading-snug">
                 {queue.renewals.length} renewal reminder{queue.renewals.length === 1 ? "" : "s"} to send today
               </span>
-              <span className="block text-[13px] leading-snug">Plans ending in {gym.reminder_days} days or already ended</span>
+              <span className="block text-[13px] leading-snug text-slate-500">Plans ending in {gym.reminder_days} days or already ended</span>
             </span>
-            <span className="shrink-0 rounded-full bg-navy px-3.5 py-1.5 text-[13px] font-semibold text-white">Open</span>
+            <span className={`${SMALL_PRIMARY} shrink-0`}>Open</span>
           </Link>
         )}
       </section>
 
       {plans.length === 0 && (
-        <p className="my-3 rounded-2xl bg-accent-tint px-4 py-3 text-[15px] text-accent-dim sm:mb-0 sm:mt-4">
+        <p className="mt-4 rounded-2xl bg-accent-tint px-4 py-3 text-[14px] text-accent-dim">
           Start by adding your plans and prices on the <Link href="/plans" className="font-semibold underline">Plans</Link> page.
         </p>
       )}
 
-      <div className="sm:mt-4">
+      <div className="mt-4">
         <Figures cols="grid-cols-3">
           <Figure label="Fees due" value={inr(duesTotal)} sub={`${withDues.length} member${withDues.length === 1 ? "" : "s"}`} tone={duesTotal ? "warn" : "plain"} href="/members?status=dues" />
           <Figure label="Today" value={inr(paidToday.reduce((n, p) => n + p.amount, 0))} sub={`${paidToday.length} payment${paidToday.length === 1 ? "" : "s"}`} href="/payments?range=today" />
           <Figure label="This month" value={inr(paidMonth.reduce((n, p) => n + p.amount, 0))} sub={`${joinedMonth} joined`} href="/payments" />
         </Figures>
         {more.length > 0 && (
-          <div className="mt-px sm:mt-3">
+          <div className="mt-3">
             <Figures cols={cols}>
               {more.map((x) => (
                 <Figure key={x.label} {...x} />
@@ -111,7 +111,7 @@ export default async function Dashboard() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_1fr]">
-        <Panel title="Renewals due" count={renewals.length} actions={<Link href="/reminders" className="text-[13px] font-semibold text-accent-dim hover:underline">Reminder list</Link>}>
+        <Panel title="Renewals due" count={renewals.length} actions={<Link href="/reminders" className={SMALL}>Reminder list</Link>}>
           {renewals.length === 0 ? (
             <Empty art="done" title="No renewals due" sub="Nobody's plan ends in the next 7 days." />
           ) : (
@@ -146,7 +146,7 @@ export default async function Dashboard() {
             )}
           </Panel>
 
-          <Panel title="Latest payments" actions={<Link href="/payments" className="text-[13px] font-semibold text-accent-dim hover:underline">All payments</Link>}>
+          <Panel title="Latest payments" actions={<Link href="/payments" className={SMALL}>All payments</Link>}>
             {recent.length === 0 ? (
               <Empty art="money" title="No payments yet" />
             ) : (

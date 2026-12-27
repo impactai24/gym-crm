@@ -25,7 +25,7 @@ export default function AttendanceSwitch({ on }: { on: boolean }) {
           aria-labelledby="attendance-switch"
           disabled={busy}
           onClick={() => run(() => setAttendanceAction(!on))}
-          className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-good" : "bg-[#A9B4C6]"}`}
+          className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-slate-900" : "bg-slate-300"}`}
         >
           <span className={`absolute left-1 top-1 size-6 rounded-full bg-white transition-transform ${on ? "translate-x-6" : ""}`} />
         </button>

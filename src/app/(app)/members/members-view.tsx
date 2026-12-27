@@ -100,7 +100,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
               </option>
             ))}
           </select>
-          <a href="/api/export/members" className={SECONDARY} title="Download all members as a spreadsheet (CSV)">
+          <a href="/api/export/members" className={`${SECONDARY} !h-11`} title="Download all members as a spreadsheet (CSV)">
             <Download size={15} /> <span className="hidden sm:inline">Excel</span>
           </a>
         </div>
@@ -115,7 +115,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
             aria-pressed={status === f.key && !query}
             className={tab(status === f.key && !query)}
           >
-            {f.label} <span className="font-normal text-slate-500">{counts[f.key]}</span>
+            {f.label} <span className="font-normal opacity-70">{counts[f.key]}</span>
           </button>
         ))}
       </div>
@@ -141,7 +141,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
             {shown.slice(0, limit).map((r) => (
               <li
                 key={r.member.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 hover:bg-[#F6F8FA] sm:px-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_224px] md:items-center md:gap-3 md:py-3.5"
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 hover:bg-slate-50 sm:px-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_256px] md:items-center md:gap-3 md:py-3.5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar member={r.member} />
@@ -158,9 +158,9 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
                 <div className="shrink-0 text-right md:order-3 md:text-left">
                   <Status tone={STATUS_TONE[r.status]}>{statusText(r.status, r.daysLeft)}</Status>
                   {r.pausedTill && r.status !== "left" && <div className="text-[13px] font-semibold text-accent">Paused till {fmtDate(r.pausedTill)}</div>}
-                  {r.away !== null && <div className="text-[13px] font-semibold text-[#B02A1E]">{r.away} days away</div>}
+                  {r.away !== null && <div className="text-[13px] font-semibold text-rose-700">{r.away} days away</div>}
                   {r.plan && <div className="mt-1 text-[13px] text-slate-500">till {fmtDate(r.plan.end_date)}</div>}
-                  {r.due > 0 && <div className="mt-0.5 hidden text-[13px] font-semibold text-[#8A5A00] md:block">{inr(r.due)} due</div>}
+                  {r.due > 0 && <div className="mt-0.5 hidden text-[13px] font-semibold text-amber-700 md:block">{inr(r.due)} due</div>}
                 </div>
                 <div className="col-span-2 flex min-w-0 items-baseline gap-2 text-[13px] md:order-2 md:col-span-1 md:block">
                   {r.plan ? (
@@ -173,7 +173,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
                   ) : (
                     <span className="text-slate-500">No plan</span>
                   )}
-                  {r.due > 0 && <span className="ml-auto shrink-0 text-[13px] font-semibold text-[#8A5A00] md:hidden">{inr(r.due)} due</span>}
+                  {r.due > 0 && <span className="ml-auto shrink-0 text-[13px] font-semibold text-amber-700 md:hidden">{inr(r.due)} due</span>}
                 </div>
                 <div className="col-span-2 flex flex-wrap items-center gap-2 md:order-4 md:col-span-1 md:justify-end">
                   {r.renewal && (r.status === "expiring" || r.status === "expired") && (

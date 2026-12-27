@@ -60,10 +60,10 @@ export default function PlansView({ plans, usage, running }: { plans: Plan[]; us
                   <PlanPlate value={p.duration_value} unit={p.duration_unit} off={!p.active} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h2 className="truncate font-display text-[18px] font-bold leading-tight text-navy">{p.name}</h2>
+                      <h2 className="truncate font-display text-[18px] font-semibold leading-tight text-navy">{p.name}</h2>
                       <Status tone={p.active ? "good" : "plain"}>{p.active ? "On sale" : "Off"}</Status>
                     </div>
-                    <p className={`font-display text-[26px] font-bold leading-tight ${p.active ? "text-ink" : "text-slate-500"}`}>{inr(p.price)}</p>
+                    <p className={`font-display text-[26px] font-semibold leading-tight ${p.active ? "text-ink" : "text-slate-500"}`}>{inr(p.price)}</p>
                     {p.duration_unit === "month" && p.duration_value > 1 && <p className="text-[14px] text-slate-600">{inr(Math.round(p.price / p.duration_value))} a month</p>}
                     <p className="text-[14px] text-slate-600">
                       {u.current} active, sold {u.sold} time{u.sold === 1 ? "" : "s"}
@@ -90,7 +90,7 @@ export default function PlansView({ plans, usage, running }: { plans: Plan[]; us
       {running > 0 && (
         <div className={`${CARD} mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}>
           <div>
-            <h2 className="font-display text-[18px] font-bold leading-tight text-navy">Was the gym closed?</h2>
+            <h2 className="font-display text-[18px] font-semibold leading-tight text-navy">Was the gym closed?</h2>
             <p className="mt-0.5 text-[14px] text-slate-600">Give every member with a running plan the lost days back.</p>
           </div>
           <AddDaysToAll running={running} />
@@ -152,7 +152,7 @@ function PlanDialog({ plan, onClose }: { plan: Plan | null; onClose: () => void 
           <input id="p-price" inputMode="numeric" className={FIELD} value={String(v.price)} onChange={(e) => setV({ ...v, price: e.target.value.replace(/[^\d]/g, "") })} placeholder="600" />
         </div>
         <label className="col-span-2 flex items-center gap-2 text-[13px] text-navy">
-          <input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-4 accent-[#1B3FAB]" /> On sale (shows in admission and renewal)
+          <input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-4 accent-slate-900" /> On sale (shows in admission and renewal)
         </label>
       </div>
       <Problem message={error} />

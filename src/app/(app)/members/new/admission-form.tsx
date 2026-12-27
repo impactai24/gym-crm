@@ -68,7 +68,7 @@ export default function AdmissionForm({ plans, today, from }: { plans: Plan[]; t
   }
 
   const phoneNote = existing ? (
-    <p className="mt-1.5 rounded-lg bg-[#FDF3D3] px-2.5 py-1.5 text-[13px] text-[#5E3E00]">
+    <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[13px] text-amber-900">
       This number belongs to <b>{existing.name}</b>.{" "}
       <Link href={`/members/${existing.id}`} className="font-semibold underline">
         Open their profile to renew

@@ -30,7 +30,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
   const balanceAfter = ms ? Math.max(0, ms.final_price + ms.admission_fee - paidBefore - p.amount) : 0;
 
   return (
-    <div className="min-h-[100dvh] px-4 py-6 sm:py-10">
+    <div className="min-h-[100dvh] bg-paper px-4 print:bg-white py-6 sm:py-10">
       <div className="mx-auto max-w-md">
         <div className="no-print mb-4 flex items-center justify-between">
           <Link href={`/members/${s.member.id}`} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-navy">
@@ -46,19 +46,19 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
             <CheckCircle2 size={18} /> {done === "renewed" ? `Renewed, valid till ${fmtDate(ms?.end_date)}` : "Payment saved"}. Send the receipt below.
           </p>
         )}
-        <article>
-          <div className="overflow-hidden rounded-t-[10px] bg-white">
-          <header className="gym-lines bg-accent px-6 py-5 text-white">
-            <h1 className="font-display text-[21px] font-bold tracking-tight">{gym.name}</h1>
+        <article className="drop-shadow-[0_8px_16px_rgb(15_23_42/0.10)]">
+          <div className="overflow-hidden rounded-t-2xl bg-white">
+          <header className="gym-lines border-b border-line px-6 py-5 text-navy">
+            <h1 className="font-display text-[21px] font-semibold tracking-tight">{gym.name}</h1>
             {(gym.address || gym.phone || gym.whatsapp_phone) && (
-              <p className="mt-0.5 text-[13px] text-white/85">{[gym.address, (gym.phone || gym.whatsapp_phone) && fmtPhone(gym.phone || gym.whatsapp_phone)].filter(Boolean).join(", ")}</p>
+              <p className="mt-0.5 text-[13px] text-slate-500">{[gym.address, (gym.phone || gym.whatsapp_phone) && fmtPhone(gym.phone || gym.whatsapp_phone)].filter(Boolean).join(", ")}</p>
             )}
           </header>
           <div className="px-6 py-5">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-[14px] text-slate-600">Fee receipt</p>
-                <p className="font-display text-[21px] font-bold leading-tight text-navy">No. {p.receipt_no}</p>
+                <p className="font-display text-[21px] font-semibold leading-tight text-navy">No. {p.receipt_no}</p>
               </div>
               <p className="text-right text-[14px] text-slate-600">{fmtDate(p.paid_on)}</p>
             </div>
@@ -82,10 +82,10 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
 
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-good-bg px-4 py-3">
               <span className="text-[13px] font-semibold text-good">Received ({payModeLabel(p.mode)})</span>
-              <span className="font-display text-[21px] font-bold text-good">{inr(p.amount)}</span>
+              <span className="font-display text-[21px] font-semibold text-good">{inr(p.amount)}</span>
             </div>
             {balanceAfter > 0 ? (
-              <p className="mt-3 text-right text-[13px] font-semibold text-[#8A5A00]">Balance due: {inr(balanceAfter)}</p>
+              <p className="mt-3 text-right text-[13px] font-semibold text-amber-700">Balance due: {inr(balanceAfter)}</p>
             ) : (
               <p className="mt-3 text-right text-[13px] font-semibold text-good">Fully paid</p>
             )}

@@ -22,7 +22,7 @@ export default async function RemindersPage() {
   return (
     <>
       <PageHead
-        title="Reminders"
+        title="Reminders" art="reminders"
         sub={
           "Press Remind, then Send in WhatsApp. Each member drops off this list once reminded."
         }

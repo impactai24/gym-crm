@@ -16,7 +16,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   if (!gym.attendance_on) {
     return (
       <>
-        <PageHead title="Attendance" />
+        <PageHead title="Attendance" art="attendance" />
         <section className={CARD}>
           <Empty
             art="done"
@@ -62,7 +62,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHead title="Attendance" sub={fmtDay(day)} />
+      <PageHead title="Attendance" art="attendance" sub={fmtDay(day)} />
       <AttendanceView key={day} rows={rows} day={day} today={today} initialShow={sp.show ?? ""} awayDays={AWAY_DAYS} started={visits.length > 0} windowDays={VISIT_WINDOW} sendFrom={gym.whatsapp_phone} />
     </>
   );

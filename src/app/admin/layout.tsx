@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut } from "@/components/icons";
+import { Barbell, LogOut } from "@/components/icons";
 import { logoutAction } from "@/lib/actions";
 import { requireSuper } from "@/lib/auth";
 import { AddGymLink } from "./add-gym-link";
@@ -12,18 +12,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await requireSuper();
   return (
     <div className="min-h-[100dvh]">
-      <header className="sticky top-0 z-30 gym-lines bg-accent">
+      <header className="sticky top-0 z-30 border-b border-slate-900/[0.06] bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex h-[52px] max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-8">
           <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
+            <Barbell size={28} className="text-navy" />
             <span className="min-w-0">
-              <span className="block truncate font-display text-[17px] font-semibold leading-tight text-white">Gym Manager</span>
-              <span className="block text-[12px] leading-tight text-white/75">Super admin</span>
+              <span className="block truncate font-display text-[16px] font-semibold leading-tight tracking-tight text-navy">Gym Manager</span>
+              <span className="block text-[12px] leading-tight text-slate-500">Super admin</span>
             </span>
           </Link>
           <div className="flex items-center gap-1.5">
             <AddGymLink />
             <form action={logoutAction}>
-              <button aria-label="Sign out" title="Sign out" className="flex size-10 items-center justify-center rounded-xl text-white/85 hover:bg-accent-dim hover:text-white">
+              <button aria-label="Sign out" title="Sign out" className="flex size-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-navy">
                 <LogOut size={18} />
               </button>
             </form>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "./icons";
-import { PLATE, Scene, type SceneName } from "./art";
+import { Scene, type SceneName } from "./art";
 import { CARD } from "@/lib/look";
 import { inr } from "@/lib/money";
 
@@ -13,66 +13,63 @@ const TEXT: Record<Tone, string> = {
   plain: "text-navy",
   brand: "text-accent",
   good: "text-good",
-  warn: "text-[#8A5A00]",
-  bad: "text-[#B02A1E]",
+  warn: "text-amber-700",
+  bad: "text-rose-700",
 };
-const DISC: Record<Tone, string> = {
-  plain: "#A9B4C6",
-  brand: PLATE.blue,
-  good: PLATE.green,
-  warn: PLATE.yellow,
-  bad: PLATE.red,
+const DOT: Record<Tone, string> = {
+  plain: "bg-slate-400",
+  brand: "bg-slate-900",
+  good: "bg-emerald-500",
+  warn: "bg-amber-500",
+  bad: "bg-rose-500",
 };
 
-/** A status in words, with a small plate in its colour. */
+/** A status in words, with a small dot in its colour. */
 export function Status({ tone = "plain", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold ${tone === "plain" ? "text-slate-600" : TEXT[tone]}`}>
-      <svg viewBox="0 0 12 12" className="size-3 shrink-0" aria-hidden="true">
-        <circle cx="6" cy="6" r="6" fill={DISC[tone]} />
-        <circle cx="6" cy="6" r="1.8" fill="#fff" />
-      </svg>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold ${tone === "plain" ? "text-slate-600" : TEXT[tone]}`}>
+      <span className={`size-2 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden="true" />
       {children}
     </span>
   );
 }
 
-/** Phone: a blue band that carries on from the top bar. Computer: a plain heading. */
-export function PageHead({ title, sub, actions, back }: { title: string; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHead({ title, sub, actions, back, art }: { title: string; /** The page's own line drawing, beside its title. */ art?: SceneName; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <div className="-mx-4 -mt-5 mb-4 gym-lines gym-lines-below bg-accent px-4 pb-5 pt-2 text-white sm:mx-0 sm:mt-0 sm:bg-transparent sm:bg-none sm:p-0 sm:text-ink">
+    <div className="mb-4">
       {back && (
-        <Link href={back.href} className="mb-1 inline-flex h-9 items-center gap-1.5 text-[14px] font-semibold text-white/85 hover:underline sm:text-slate-600">
+        <Link href={back.href} className="-mt-2 mb-1 inline-flex h-9 items-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-navy">
           <ArrowLeft size={16} /> {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-bold leading-[1.15] sm:text-[32px]">{title}</h1>
-          {sub && <div className="mt-1 max-w-[70ch] text-[14px] text-white/85 sm:text-[15px] sm:text-slate-600">{sub}</div>}
+      <div className={`flex items-center justify-between gap-3 ${art ? "" : "flex-wrap"}`}>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-[22px] font-semibold leading-tight tracking-tight text-navy sm:text-[26px]">{title}</h1>
+          {sub && <div className="mt-1 max-w-[70ch] text-[14px] text-slate-500">{sub}</div>}
         </div>
+        {art && <Scene name={art} className={`w-[92px] shrink-0 sm:w-[132px] ${actions ? "hidden sm:block" : ""}`} />}
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </div>
   );
 }
 
-/** Numbers side by side on one white strip, with a thin line between them. `cols` are the grid columns, chosen so every row is full. */
+/** Numbers side by side, each on its own tile. `cols` are the grid columns, chosen so every row is full. */
 export function Figures({ cols, children }: { cols: string; children: ReactNode }) {
-  return <div className={`-mx-4 grid gap-px overflow-hidden bg-line sm:mx-0 sm:rounded-2xl ${cols}`}>{children}</div>;
+  return <div className={`grid gap-2.5 sm:gap-3 ${cols}`}>{children}</div>;
 }
 
 export function Figure({ label, value, sub, tone = "plain", href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; href?: string }) {
   const inner = (
     <>
-      <div className="truncate text-[13px] font-medium text-slate-600">{label}</div>
-      <div className={`mt-0.5 truncate font-display text-[20px] font-bold leading-tight sm:text-[24px] ${TEXT[tone]}`}>{value}</div>
-      {sub && <div className="truncate text-[12px] text-slate-600 sm:text-[13px]">{sub}</div>}
+      <div className="truncate text-[12px] font-semibold text-slate-500">{label}</div>
+      <div className={`mt-1 truncate font-display text-[17px] font-semibold leading-tight tracking-tight sm:text-[24px] ${TEXT[tone]}`}>{value}</div>
+      {sub && <div className="mt-0.5 truncate text-[12px] text-slate-500">{sub}</div>}
     </>
   );
-  const cls = "min-w-0 bg-white px-4 py-3";
+  const cls = `${CARD} min-w-0 px-3 py-3 sm:px-4 sm:py-3.5`;
   return href ? (
-    <Link href={href} className={`${cls} block hover:bg-[#F6F8FA]`}>
+    <Link href={href} className={`${cls} tile-lift block`}>
       {inner}
     </Link>
   ) : (
@@ -84,9 +81,9 @@ export function Panel({ title, count, actions, children, className = "" }: { tit
   return (
     <section className={`${CARD} overflow-hidden ${className}`}>
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
-        <h2 className="font-display text-[18px] font-bold leading-tight text-navy">
+        <h2 className="font-display text-[15px] font-semibold leading-tight tracking-tight text-navy">
           {title}
-          {count !== undefined && <span className="ml-2 font-medium text-slate-500">{count}</span>}
+          {count !== undefined && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-600">{count}</span>}
         </h2>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -99,19 +96,19 @@ export function Empty({ art, title, sub, action }: { art: SceneName; title: stri
   return (
     <div className="flex flex-col items-center px-6 py-9 text-center">
       <Scene name={art} />
-      <p className="mt-4 font-display text-[18px] font-bold text-navy">{title}</p>
-      {sub && <p className="mt-0.5 max-w-sm text-[15px] text-slate-600">{sub}</p>}
+      <p className="mt-4 font-display text-[15px] font-semibold text-navy">{title}</p>
+      {sub && <p className="mt-1 max-w-sm text-[13px] text-slate-500">{sub}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-export const TABLE = "w-full border-collapse text-[14px]";
-export const TH = "border-b border-line bg-[#F6F8FA] px-3 py-3 text-left text-[13px] font-semibold text-slate-600 whitespace-nowrap first:pl-5 last:pr-5";
+export const TABLE = "w-full border-collapse text-[13px]";
+export const TH = "border-b border-line bg-slate-50 px-3 py-2.5 text-left text-[12px] font-semibold text-slate-500 whitespace-nowrap first:pl-5 last:pr-5";
 export const TD = "border-b border-line px-3 py-3 align-middle first:pl-5 last:pr-5";
-export const TR = "transition-colors hover:bg-[#F6F8FA] [&:last-child>td]:border-b-0";
+export const TR = "transition-colors hover:bg-slate-50 [&:last-child>td]:border-b-0";
 
-const AVATAR = ["bg-[#FFE08A]", "bg-[#BFE8CC]", "bg-[#C9D7FF]", "bg-[#FFCFC8]"];
+const AVATAR = ["bg-slate-900", "bg-slate-700", "bg-slate-600", "bg-slate-500"];
 
 /** Member photo, or their initials when there is none. */
 export function Avatar({ member, size = 40 }: { member: { id: string; name: string; photo_path: string | null }; size?: number }) {
@@ -136,7 +133,7 @@ export function Avatar({ member, size = 40 }: { member: { id: string; name: stri
     .join("");
   const fill = AVATAR[[...member.id].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length];
   return (
-    <span style={{ ...style, fontSize: size * 0.36 }} className={`flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-navy ${fill}`}>
+    <span style={{ ...style, fontSize: size * 0.36 }} className={`flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-white ${fill}`}>
       {initials || "?"}
     </span>
   );
@@ -171,7 +168,7 @@ export function SendFrom({ phone, className = "" }: { phone: string; className?:
   const p = phone.length === 10 ? `${phone.slice(0, 5)} ${phone.slice(5)}` : phone;
   return (
     <p className={`text-[13px] text-slate-500 ${className}`}>
-      Send from the gym&apos;s WhatsApp: <b className="font-semibold text-[#0B7F3C]">{p}</b>
+      Send from the gym&apos;s WhatsApp: <b className="font-semibold text-slate-700">{p}</b>
     </p>
   );
 }

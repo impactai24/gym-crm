@@ -60,7 +60,7 @@ export function WhatsAppButton({
         setSent(true);
         void run(() => logReminderAction(memberId, membershipId, kind));
       }}
-      className={big ? WHATSAPP_BIG : WHATSAPP}
+      className={kind === "receipt" ? PRIMARY : big ? WHATSAPP_BIG : WHATSAPP}
     >
       <WhatsApp size={big ? 16 : 14} />
       {sent && sentLabel ? sentLabel : label}
@@ -90,7 +90,7 @@ export function RenewButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={small ? ROW_RENEW : PRIMARY} onClick={() => setOpen(true)}>
+      <button type="button" className={small ? ROW_RENEW : oldDue > 0 ? SECONDARY : PRIMARY} onClick={() => setOpen(true)}>
         <RefreshCw size={small ? 14 : 16} /> {label}
       </button>
       {open && <RenewDialog member={member} latest={latest} oldDue={oldDue} plans={plans} today={today} onClose={() => setOpen(false)} />}
@@ -125,7 +125,7 @@ function RenewDialog({ member, latest, oldDue, plans, today, onClose }: { member
       footer={<DialogButtons onClose={onClose} busy={busy} label="Renew & save payment" disabled={active.length === 0} />}
     >
       {oldDue > 0 && (
-        <p className="mb-4 rounded-xl bg-[#FDF3D3] px-3 py-2 text-[13px] text-[#5E3E00]">
+        <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
           {inr(oldDue)} is still due from earlier. Collect it separately with <b>Collect payment</b>.
         </p>
       )}
@@ -149,7 +149,7 @@ export function CollectButton({ member, dues, today, small = true }: { member: M
   if (dues.length === 0) return null;
   return (
     <>
-      <button type="button" className={small ? ROW_COLLECT : SECONDARY} onClick={() => setOpen(true)}>
+      <button type="button" className={small ? ROW_COLLECT : PRIMARY} onClick={() => setOpen(true)}>
         <IndianRupee size={small ? 14 : 16} /> Collect {inr(dues.reduce((n, d) => n + d.due, 0))}
       </button>
       {open && <CollectDialog member={member} dues={dues} today={today} onClose={() => setOpen(false)} />}
@@ -191,14 +191,14 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
                         setMembershipId(d.id);
                         setAmount(String(d.due));
                       }}
-                      className="accent-[#1B3FAB]"
+                      className="accent-slate-900"
                     />
                     <span>
                       <span className="block font-semibold text-navy">{d.plan_name}</span>
                       <span className="block text-[13px] text-slate-500">till {fmtDate(d.end_date)}</span>
                     </span>
                   </span>
-                  <span className="font-semibold text-[#8A5A00]">{inr(d.due)} due</span>
+                  <span className="font-semibold text-amber-700">{inr(d.due)} due</span>
                 </label>
               ))}
             </div>
@@ -206,7 +206,7 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
         )}
         {dues.length === 1 && (
           <p className="rounded-xl bg-paper px-3.5 py-2.5 text-[14px]">
-            <b className="text-navy">{target.plan_name}</b> till {fmtDate(target.end_date)}: <b className="text-[#8A5A00]">{inr(target.due)} due</b>
+            <b className="text-navy">{target.plan_name}</b> till {fmtDate(target.end_date)}: <b className="text-amber-700">{inr(target.due)} due</b>
           </p>
         )}
         <div className="grid grid-cols-2 gap-3">

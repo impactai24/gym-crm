@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 
-// One clean family for everything. latin-ext carries the ₹ sign; Hindi letters use the phone's own font.
-const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree", display: "swap" });
+// The CreateVerse CRM's family. latin-ext carries the ₹ sign; Hindi letters use the phone's own font.
+const poppins = Poppins({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-poppins", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Gym Manager", template: "%s | Gym Manager" },
@@ -17,12 +17,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1B3FAB",
+  themeColor: "#FFFFFF",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={poppins.variable}>
       <body>{children}</body>
     </html>
   );

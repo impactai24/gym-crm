@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { SMALL } from "@/lib/look";
 import { Camera, ImagePlus, X } from "@/components/icons";
 
 /** Shrinks a phone photo (often 4-8 MB) to a 640px JPEG of about 60-120 KB before upload. */
@@ -52,7 +53,7 @@ export function PhotoPicker({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Member photo" className="size-24 rounded-full object-cover" />
         ) : (
-          <span className="flex size-24 items-center justify-center rounded-full bg-[#DDE3EC] text-slate-500">
+          <span className="flex size-24 items-center justify-center rounded-full bg-slate-100 text-slate-500">
             <Camera size={30} />
           </span>
         )}
@@ -63,10 +64,10 @@ export function PhotoPicker({
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <button type="button" disabled={busy} onClick={() => camera.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#B9C2D0] bg-white px-3 text-[14px] font-semibold text-navy hover:border-navy disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => camera.current?.click()} className={`${SMALL} !h-9`}>
           <Camera size={15} /> Camera
         </button>
-        <button type="button" disabled={busy} onClick={() => gallery.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#B9C2D0] bg-white px-3 text-[14px] font-semibold text-navy hover:border-navy disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => gallery.current?.click()} className={`${SMALL} !h-9`}>
           <ImagePlus size={15} /> Gallery
         </button>
         <input ref={camera} type="file" accept="image/*" capture="user" className="hidden" onChange={handle} aria-label="Take photo" />

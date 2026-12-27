@@ -77,7 +77,7 @@ export function DuesRow({ s, gym, today }: { s: MemberSummary; gym: Gym; today: 
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <Who s={s} />
         <div className="shrink-0 text-right">
-          <div className="font-display text-[19px] font-bold leading-tight text-[#8A5A00]">{inr(s.due)}</div>
+          <div className="font-display text-[19px] font-semibold leading-tight text-amber-700">{inr(s.due)}</div>
           <div className="text-[13px] text-slate-500">due</div>
         </div>
       </div>

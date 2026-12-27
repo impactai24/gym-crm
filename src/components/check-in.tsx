@@ -22,8 +22,8 @@ export function CheckInButton({ memberId, name, day, came, time, big }: { member
           setPressed(!on);
           if (!(await run(() => markVisitAction(memberId, day, !on)))) setPressed(null);
         }}
-        className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors ${big ? "h-10 w-full px-4 text-[14px] sm:w-auto" : "h-10 min-w-[104px] px-3.5 text-[14px]"} ${
-          on ? "bg-good text-white" : "bg-plate-yellow text-navy hover:bg-[#F5B400]"
+        className={`btn !gap-1.5 font-semibold ${big ? "h-10 w-full px-4 text-[13px] sm:w-auto" : "h-10 min-w-[104px] px-3.5 text-[13px]"} ${
+          on ? "border border-emerald-200 bg-good-bg text-good" : "btn-primary"
         }`}
       >
         {on && <CheckCircle2 size={16} />}

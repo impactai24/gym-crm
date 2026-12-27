@@ -28,7 +28,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   });
   return (
     <>
-      <PageHead title="Members" sub={`${summaries.filter((s) => s.status !== "left").length} members, ${summaries.filter((s) => s.status === "left").length} left`} />
+      <PageHead title="Members" art="members" sub={`${summaries.filter((s) => s.status !== "left").length} members, ${summaries.filter((s) => s.status === "left").length} left`} />
       <MembersView rows={rows} plans={plans} today={today} initialQuery={q} initialStatus={status} />
     </>
   );

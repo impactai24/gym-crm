@@ -79,7 +79,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHead title="Reports" sub={rangeLabel(r)} />
+      <PageHead title="Reports" art="reports" sub={rangeLabel(r)} />
       <RangeTabs path="/reports" r={r} today={today} />
 
       <Figures cols="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
@@ -95,14 +95,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Panel title="Last 6 months">
           <div className="px-4 pt-4 sm:px-5">
             <div className="flex gap-4 text-[13px] text-slate-700">
-              <Key colour="#3A62D8">Collected</Key>
-              <Key colour="#E08A00">Spent</Key>
+              <Key colour="#1E293B">Collected</Key>
+              <Key colour="#94A3B8">Spent</Key>
             </div>
-            <div className="mt-3 grid h-40 grid-cols-6 items-end gap-2 border-b border-[#B9C2D0]" aria-hidden="true">
+            <div className="mt-3 grid h-40 grid-cols-6 items-end gap-2 border-b border-slate-900/[0.13]" aria-hidden="true">
               {byMonth.map((m) => (
                 <div key={m.name} className="flex h-full items-end justify-center gap-[2px] rounded-t-lg hover:bg-paper" title={`${m.name}: collected ${inr(m.got)}, spent ${inr(m.out)}`}>
-                  <span className="w-1/3 max-w-6 rounded-t bg-[#3A62D8]" style={{ height: `${(m.got / top) * 100}%` }} />
-                  <span className="w-1/3 max-w-6 rounded-t bg-[#E08A00]" style={{ height: `${(m.out / top) * 100}%` }} />
+                  <span className="w-1/3 max-w-6 rounded-t bg-[#1E293B]" style={{ height: `${(m.got / top) * 100}%` }} />
+                  <span className="w-1/3 max-w-6 rounded-t bg-[#94A3B8]" style={{ height: `${(m.out / top) * 100}%` }} />
                 </div>
               ))}
             </div>
@@ -127,7 +127,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <td className={TD}>{m.name}</td>
                   <td className={`${TD} text-right`}>{inr(m.got)}</td>
                   <td className={`${TD} text-right`}>{inr(m.out)}</td>
-                  <td className={`${TD} text-right font-semibold ${m.got < m.out ? "text-[#B02A1E]" : "text-navy"}`}>
+                  <td className={`${TD} text-right font-semibold ${m.got < m.out ? "text-rose-700" : "text-navy"}`}>
                     {m.got < m.out ? "−" : ""}
                     {inr(Math.abs(m.got - m.out))}
                   </td>
@@ -152,7 +152,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           )}
           {costs.length > 0 && (
             <Panel title="Where money was spent">
-              <Bars colour="#E08A00" rows={costs.map(([label, value]) => ({ label, value, text: inr(value) }))} />
+              <Bars colour="#94A3B8" rows={costs.map(([label, value]) => ({ label, value, text: inr(value) }))} />
             </Panel>
           )}
         </div>
@@ -168,7 +168,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               if (!s) return null;
               return (
                 <li key={m.id} className="border-b border-line last:border-b-0">
-                  <Link href={`/members/${m.member_id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#F6F8FA] sm:px-5">
+                  <Link href={`/members/${m.member_id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
                     <Avatar member={s.member} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-slate-900">{s.member.name}</span>
@@ -252,7 +252,7 @@ function Key({ colour, children }: { colour: string; children: string }) {
   );
 }
 
-function Bars({ rows, colour = "#3A62D8" }: { rows: { label: string; value: number; text: string; sub?: string }[]; colour?: string }) {
+function Bars({ rows, colour = "#1E293B" }: { rows: { label: string; value: number; text: string; sub?: string }[]; colour?: string }) {
   const top = Math.max(1, ...rows.map((x) => x.value));
   return (
     <ul className="grid gap-3 px-4 py-4 sm:px-5">

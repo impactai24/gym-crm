@@ -38,7 +38,7 @@ export default function ExpensesView({ expenses, today, exportHref }: { expenses
                     {e.note && `, ${e.note}`}
                   </div>
                 </div>
-                <div className="font-display text-[18px] font-bold text-navy">{inr(e.amount)}</div>
+                <div className="font-display text-[18px] font-semibold text-navy">{inr(e.amount)}</div>
                 <div className="flex gap-2">
                   <button type="button" className={SMALL} onClick={() => setEditing(e)}>
                     <Pencil size={13} aria-label={`Edit ${e.category}`} />

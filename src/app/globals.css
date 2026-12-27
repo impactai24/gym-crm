@@ -10,15 +10,15 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-paper font-sans text-[15px] leading-normal text-slate-800 antialiased;
+    @apply bg-white font-sans text-[14px] leading-normal text-slate-800 antialiased;
     font-variant-numeric: tabular-nums;
   }
   ::selection {
-    background-color: #1b3fab;
+    background-color: #0f172a;
     color: #fff;
   }
   :focus-visible {
-    outline: 2px solid #1b3fab;
+    outline: 2px solid #0f172a;
     outline-offset: 2px;
   }
   input[type="date"]::-webkit-calendar-picker-indicator {
@@ -28,14 +28,91 @@
 }
 
 @layer components {
-  /* Gym kit drawn in thin faint lines, for the blue areas. Decoration only. */
+  /* A box of the page: a soft white surface with a layered shadow. */
+  .tile {
+    border-radius: 1.25rem;
+    border: 1px solid rgb(15 23 42 / 0.07);
+    background: linear-gradient(180deg, #fff 0%, #fbfcfd 100%);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 24px -10px rgb(15 23 42 / 0.18);
+  }
+  /* A tile you can press rises a little under the mouse. */
+  .tile-lift {
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile-lift:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 2px 4px rgb(15 23 42 / 0.06), 0 22px 44px -14px rgb(15 23 42 / 0.28);
+    }
+  }
+  /* A button is a small tile: it deepens under the mouse and sinks when pressed. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, box-shadow 0.25s, transform 0.15s;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    color: #fff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.2), 0 8px 18px -10px rgb(15 23 42 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.2), 0 14px 26px -12px rgb(15 23 42 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+  .btn-quiet {
+    border: 1px solid rgb(15 23 42 / 0.08);
+    background: linear-gradient(180deg, #fff 0%, #fbfcfd 100%);
+    color: #1e293b;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 18px -10px rgb(15 23 42 / 0.25);
+  }
+  .btn-quiet:hover {
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.06), 0 14px 26px -12px rgb(15 23 42 / 0.34);
+  }
+  /* The side menu: the open line sits on a white tile that slides to the next one. */
+  .side-slide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2.5rem;
+    border-radius: 0.875rem;
+    background: #fff;
+    border: 1px solid rgb(15 23 42 / 0.06);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 18px -10px rgb(15 23 42 / 0.25);
+    pointer-events: none;
+    transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.2s ease;
+  }
+  /* A list box draws its own arrow, well inside the edge. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.25rem !important;
+    text-overflow: ellipsis;
+  }
+  /* Gym kit drawn in faint thin lines, behind the side menu, the Home card and the receipt's top. Decoration only. */
   .gym-lines {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='172' viewBox='0 0 240 172'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.12' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%2834 28%29 rotate%28-24%29 scale%281%29'%3E%3Cpath d='M-9 -2.5H9M-9 2.5H9'/%3E%3Crect x='-16' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='9' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='-21' y='-7' width='5' height='14' rx='2'/%3E%3Crect x='16' y='-7' width='5' height='14' rx='2'/%3E%3C/g%3E%3Cg transform='translate%28104 32%29 rotate%2810%29 scale%281%29'%3E%3Cpath d='M-7 -4C-13 -20 13 -20 7 -4M-3.5 -5.5C-7 -14 7 -14 3.5 -5.5'/%3E%3Cpath d='M-8 14A12 12 0 1 1 8 14Z'/%3E%3Ccircle cy='5' r='4'/%3E%3C/g%3E%3Cg transform='translate%28182 26%29 rotate%2814%29 scale%280.9%29'%3E%3Cpath d='M-34 -1.5H34M-34 1.5H34'/%3E%3Crect x='-28' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='-22' y='-9' width='4' height='18' rx='1.5'/%3E%3Crect x='23' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='18' y='-9' width='4' height='18' rx='1.5'/%3E%3C/g%3E%3Cg transform='translate%2866 84%29 rotate%280%29 scale%281%29'%3E%3Ccircle r='16'/%3E%3Ccircle r='11'/%3E%3Ccircle r='3'/%3E%3Cpath d='M0 -7.5V-6M6.5 3.7L5.2 3M-6.5 3.7L-5.2 3'/%3E%3C/g%3E%3Cg transform='translate%28144 82%29 rotate%2812%29 scale%281%29'%3E%3Cpath d='M-8 -9L-6 16H6L8 -9ZM-9.5 -9V-13H9.5V-9ZM-3 -13V-17H3V-13M-7 2H-1M-6.6 7H-2'/%3E%3C/g%3E%3Cg transform='translate%28212 88%29 rotate%2830%29 scale%281%29'%3E%3Cpath d='M-9 -2.5H9M-9 2.5H9'/%3E%3Crect x='-16' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='9' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='-21' y='-7' width='5' height='14' rx='2'/%3E%3Crect x='16' y='-7' width='5' height='14' rx='2'/%3E%3C/g%3E%3Cg transform='translate%2828 138%29 rotate%28-10%29 scale%281%29'%3E%3Cpath d='M-7 -4C-13 -20 13 -20 7 -4M-3.5 -5.5C-7 -14 7 -14 3.5 -5.5'/%3E%3Cpath d='M-8 14A12 12 0 1 1 8 14Z'/%3E%3Ccircle cy='5' r='4'/%3E%3C/g%3E%3Cg transform='translate%28108 140%29 rotate%28-16%29 scale%280.9%29'%3E%3Cpath d='M-34 -1.5H34M-34 1.5H34'/%3E%3Crect x='-28' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='-22' y='-9' width='4' height='18' rx='1.5'/%3E%3Crect x='23' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='18' y='-9' width='4' height='18' rx='1.5'/%3E%3C/g%3E%3Cg transform='translate%28188 144%29 rotate%280%29 scale%281%29'%3E%3Ccircle r='16'/%3E%3Ccircle r='11'/%3E%3Ccircle r='3'/%3E%3Cpath d='M0 -7.5V-6M6.5 3.7L5.2 3M-6.5 3.7L-5.2 3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='172' viewBox='0 0 240 172'%3E%3Cg fill='none' stroke='%230f172a' stroke-opacity='.055' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%2834 28%29 rotate%28-24%29 scale%281%29'%3E%3Cpath d='M-9 -2.5H9M-9 2.5H9'/%3E%3Crect x='-16' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='9' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='-21' y='-7' width='5' height='14' rx='2'/%3E%3Crect x='16' y='-7' width='5' height='14' rx='2'/%3E%3C/g%3E%3Cg transform='translate%28104 32%29 rotate%2810%29 scale%281%29'%3E%3Cpath d='M-7 -4C-13 -20 13 -20 7 -4M-3.5 -5.5C-7 -14 7 -14 3.5 -5.5'/%3E%3Cpath d='M-8 14A12 12 0 1 1 8 14Z'/%3E%3Ccircle cy='5' r='4'/%3E%3C/g%3E%3Cg transform='translate%28182 26%29 rotate%2814%29 scale%280.9%29'%3E%3Cpath d='M-34 -1.5H34M-34 1.5H34'/%3E%3Crect x='-28' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='-22' y='-9' width='4' height='18' rx='1.5'/%3E%3Crect x='23' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='18' y='-9' width='4' height='18' rx='1.5'/%3E%3C/g%3E%3Cg transform='translate%2866 84%29 rotate%280%29 scale%281%29'%3E%3Ccircle r='16'/%3E%3Ccircle r='11'/%3E%3Ccircle r='3'/%3E%3Cpath d='M0 -7.5V-6M6.5 3.7L5.2 3M-6.5 3.7L-5.2 3'/%3E%3C/g%3E%3Cg transform='translate%28144 82%29 rotate%2812%29 scale%281%29'%3E%3Cpath d='M-8 -9L-6 16H6L8 -9ZM-9.5 -9V-13H9.5V-9ZM-3 -13V-17H3V-13M-7 2H-1M-6.6 7H-2'/%3E%3C/g%3E%3Cg transform='translate%28212 88%29 rotate%2830%29 scale%281%29'%3E%3Cpath d='M-9 -2.5H9M-9 2.5H9'/%3E%3Crect x='-16' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='9' y='-11' width='7' height='22' rx='2.5'/%3E%3Crect x='-21' y='-7' width='5' height='14' rx='2'/%3E%3Crect x='16' y='-7' width='5' height='14' rx='2'/%3E%3C/g%3E%3Cg transform='translate%2828 138%29 rotate%28-10%29 scale%281%29'%3E%3Cpath d='M-7 -4C-13 -20 13 -20 7 -4M-3.5 -5.5C-7 -14 7 -14 3.5 -5.5'/%3E%3Cpath d='M-8 14A12 12 0 1 1 8 14Z'/%3E%3Ccircle cy='5' r='4'/%3E%3C/g%3E%3Cg transform='translate%28108 140%29 rotate%28-16%29 scale%280.9%29'%3E%3Cpath d='M-34 -1.5H34M-34 1.5H34'/%3E%3Crect x='-28' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='-22' y='-9' width='4' height='18' rx='1.5'/%3E%3Crect x='23' y='-13' width='5' height='26' rx='2'/%3E%3Crect x='18' y='-9' width='4' height='18' rx='1.5'/%3E%3C/g%3E%3Cg transform='translate%28188 144%29 rotate%280%29 scale%281%29'%3E%3Ccircle r='16'/%3E%3Ccircle r='11'/%3E%3Ccircle r='3'/%3E%3Cpath d='M0 -7.5V-6M6.5 3.7L5.2 3M-6.5 3.7L-5.2 3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
     background-size: 240px 172px;
   }
-  /* The blue band under the 52px phone top bar carries the same drawing on. */
-  .gym-lines-below {
-    background-position: 0 -52px;
+  /* The ground behind the sign-in drawing: fine dots. */
+  .dots {
+    background: radial-gradient(circle at 1px 1px, rgb(15 23 42 / 0.09) 1px, transparent 0) 0 0 / 22px 22px, #f4f6f8;
   }
 }
 
@@ -67,6 +144,7 @@
   }
 }
 .dialog-overlay {
+  backdrop-filter: blur(3px);
   animation: fadeIn 160ms ease-out;
 }
 .dialog-card {
@@ -77,6 +155,13 @@
   .dialog-overlay,
   .dialog-card {
     animation: none;
+  }
+  .side-slide,
+  .tile-lift {
+    transition: none;
+  }
+  .tile-lift:hover {
+    transform: none;
   }
 }
 
