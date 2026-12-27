@@ -113,6 +113,7 @@ export const Wallet = icon("Wallet", <path d="M3 7h18v13H3z" />, <path d="M3 7l1
 export const PhoneCall = icon("PhoneCall", <path d="M5 4h4l2 5-2.5 2a12 12 0 0 0 5 5l2-2.5 5 2v4a1.5 1.5 0 0 1-1.5 1.5C10.5 21 4 13.5 3.5 5.5A1.5 1.5 0 0 1 5 4z" />, <path d="M14 3a7 7 0 0 1 7 7M14 7a3 3 0 0 1 3 3" />);
 export const ChevronRight = icon("ChevronRight", null, <path d="m9 5 7 7-7 7" />);
 export const CheckCircle2 = icon("CheckCircle2", <circle cx="12" cy="12" r="9" />, <path d="m7.5 12 3.2 3.2 6-6.4" />);
+export const Cake = icon("Cake", <path d="M4 12.5h16V21H4z" />, <path d="M2.5 21h19M4 16.5c1.3 1.3 2.7 1.3 4 0s2.7-1.3 4 0 2.7 1.3 4 0 2.7-1.3 4 0M8 12.5V9M12 12.5V9M16 12.5V9M8 5.5v.5M12 5.5v.5M16 5.5v.5" />);
 export const Info = icon("Info", <circle cx="12" cy="12" r="9" />, <path d="M12 11v6M12 7v2" />);
 
 /** The WhatsApp sign as a line: a chat bubble with a phone in it. */

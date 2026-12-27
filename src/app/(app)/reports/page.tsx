@@ -94,19 +94,19 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Panel title="Last 6 months">
           <div className="px-4 pt-4 sm:px-5">
-            <div className="flex gap-4 text-[13px] text-slate-700">
-              <Key colour="#1E293B">Collected</Key>
-              <Key colour="#94A3B8">Spent</Key>
+            <div className="flex gap-4 text-[14px] text-slate-700">
+              <Key colour="#8a4526">Collected</Key>
+              <Key colour="#d8bb84">Spent</Key>
             </div>
-            <div className="mt-3 grid h-40 grid-cols-6 items-end gap-2 border-b border-slate-900/[0.13]" aria-hidden="true">
+            <div className="mt-3 grid h-40 grid-cols-6 items-end gap-2 border-b border-line" aria-hidden="true">
               {byMonth.map((m) => (
                 <div key={m.name} className="flex h-full items-end justify-center gap-[2px] rounded-t-lg hover:bg-paper" title={`${m.name}: collected ${inr(m.got)}, spent ${inr(m.out)}`}>
-                  <span className="w-1/3 max-w-6 rounded-t bg-[#1E293B]" style={{ height: `${(m.got / top) * 100}%` }} />
-                  <span className="w-1/3 max-w-6 rounded-t bg-[#94A3B8]" style={{ height: `${(m.out / top) * 100}%` }} />
+                  <span className="w-1/3 max-w-6 rounded-t bg-[#8a4526]" style={{ height: `${(m.got / top) * 100}%` }} />
+                  <span className="w-1/3 max-w-6 rounded-t bg-[#d8bb84]" style={{ height: `${(m.out / top) * 100}%` }} />
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-6 gap-2 pb-3 pt-1.5 text-center text-[13px] text-slate-600" aria-hidden="true">
+            <div className="grid grid-cols-6 gap-2 pb-3 pt-1.5 text-center text-[14px] text-slate-600" aria-hidden="true">
               {byMonth.map((m) => (
                 <span key={m.name}>{m.name}</span>
               ))}
@@ -152,7 +152,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           )}
           {costs.length > 0 && (
             <Panel title="Where money was spent">
-              <Bars colour="#94A3B8" rows={costs.map(([label, value]) => ({ label, value, text: inr(value) }))} />
+              <Bars colour="#d8bb84" rows={costs.map(([label, value]) => ({ label, value, text: inr(value) }))} />
             </Panel>
           )}
         </div>
@@ -172,12 +172,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <Avatar member={s.member} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-slate-900">{s.member.name}</span>
-                      <span className="block text-[13px] text-slate-600">
+                      <span className="block text-[14px] text-slate-600">
                         {m.plan_name}
                         {s.status === "left" && ", left the gym"}
                       </span>
                     </span>
-                    <span className="text-right text-[13px] text-slate-600">
+                    <span className="text-right text-[14px] text-slate-600">
                       ended {fmtDate(m.end_date)}
                       <span className="block">{diffDays(m.end_date, today) === 1 ? "yesterday" : `${diffDays(m.end_date, today)} days ago`}</span>
                     </span>
@@ -188,7 +188,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </ul>
         )}
         {lost.length > LOST_ROWS && (
-          <Link href="/members?status=expired" className="block border-t border-line px-5 py-3 text-center text-[13px] font-semibold text-accent-dim hover:bg-accent-tint">
+          <Link href="/members?status=expired" className="block border-t border-line px-5 py-3 text-center text-[14px] font-semibold text-accent-dim hover:bg-accent-tint">
             See all expired members
           </Link>
         )}
@@ -201,7 +201,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <Empty art="members" title="No visits marked in this period" />
             ) : (
               <>
-                <p className="px-4 pt-3 text-[14px] text-slate-700 sm:px-5">
+                <p className="px-4 pt-3 text-[15px] text-slate-700 sm:px-5">
                   {visits.length} visits, about {Math.round(visits.length / dayCount)} a day.
                 </p>
                 <Bars rows={[...hours].sort((a, b) => a[0] - b[0]).map(([h, n]) => ({ label: `${hourLabel(h)} to ${hourLabel((h + 1) % 24)}`, value: n, text: String(n) }))} />
@@ -232,7 +232,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           ))}
         </div>
       </Panel>
-      <p className="mt-3 text-[13px] text-slate-600">A plan counts as ended from the day after its last day{r.to >= today ? `, so this covers plans that ended up to ${fmtDate(addDays(today, -1))}` : ""}.</p>
+      <p className="mt-3 text-[14px] text-slate-600">A plan counts as ended from the day after its last day{r.to >= today ? `, so this covers plans that ended up to ${fmtDate(addDays(today, -1))}` : ""}.</p>
     </>
   );
 }
@@ -252,13 +252,13 @@ function Key({ colour, children }: { colour: string; children: string }) {
   );
 }
 
-function Bars({ rows, colour = "#1E293B" }: { rows: { label: string; value: number; text: string; sub?: string }[]; colour?: string }) {
+function Bars({ rows, colour = "#8a4526" }: { rows: { label: string; value: number; text: string; sub?: string }[]; colour?: string }) {
   const top = Math.max(1, ...rows.map((x) => x.value));
   return (
     <ul className="grid gap-3 px-4 py-4 sm:px-5">
       {rows.map((x) => (
         <li key={x.label}>
-          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+          <div className="flex items-baseline justify-between gap-3 text-[15px]">
             <span className="min-w-0 truncate font-medium text-navy">
               {x.label}
               {x.sub && <span className="ml-2 font-normal text-slate-600">{x.sub}</span>}

@@ -106,7 +106,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-display text-[18px] font-semibold leading-tight text-navy">{g.name}</p>
-                    <p className="truncate text-[13px] text-slate-500">
+                    <p className="truncate text-[14px] text-slate-500">
                       {[g.city, `added ${fmtShort(g.created_at.slice(0, 10))}`].filter(Boolean).join(", ")}
                     </p>
                   </div>
@@ -115,18 +115,18 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 <div className="mt-3 grid grid-cols-3 gap-3">
                   <div>
                     <div className="font-display text-[20px] font-semibold leading-tight text-good">{st?.active_members ?? 0}</div>
-                    <div className="text-[13px] text-slate-600">Active</div>
+                    <div className="text-[14px] text-slate-600">Active</div>
                   </div>
                   <div>
                     <div className="font-display text-[20px] font-semibold leading-tight text-navy">{st?.members ?? 0}</div>
-                    <div className="text-[13px] text-slate-600">Members</div>
+                    <div className="text-[14px] text-slate-600">Members</div>
                   </div>
                   <div>
                     <div className="truncate font-display text-[20px] font-semibold leading-tight text-navy">{inr(st?.month_collection ?? 0)}</div>
-                    <div className="text-[13px] text-slate-600">This month</div>
+                    <div className="text-[14px] text-slate-600">This month</div>
                   </div>
                 </div>
-                <p className="mt-2.5 truncate text-[13px] text-slate-500">
+                <p className="mt-2.5 truncate text-[14px] text-slate-500">
                   {o ? (
                     <>
                       Owner: <span className="font-semibold text-slate-700">{o.name}</span>, {fmtPhone(o.phone)}

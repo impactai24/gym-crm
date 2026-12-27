@@ -33,7 +33,7 @@ export default function ExpensesView({ expenses, today, exportHref }: { expenses
               <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 sm:px-5">
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-900">{e.category}</div>
-                  <div className="text-[13px] text-slate-600">
+                  <div className="text-[14px] text-slate-600">
                     {fmtDate(e.spent_on)}, {payModeLabel(e.mode)}
                     {e.note && `, ${e.note}`}
                   </div>

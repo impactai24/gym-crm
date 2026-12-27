@@ -92,11 +92,11 @@ export default function MemberView({
           <div className="flex min-w-0 items-center gap-4">
             <button type="button" onClick={() => setPhotoOpen(true)} className="group relative shrink-0 rounded-full" aria-label="Change photo">
               <Avatar member={m} size={84} />
-              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-navy/50 text-[12px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Change</span>
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-navy/50 text-[13px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Change</span>
             </button>
             <div className="min-w-0">
               <h1 className="break-words font-display text-[26px] font-semibold leading-[1.1] text-ink sm:text-[30px]">{m.name}</h1>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-slate-600">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-slate-600">
                 <a href={`tel:+91${m.phone}`} className="inline-flex items-center gap-1 font-medium hover:text-accent-dim">
                   <Phone size={13} /> {fmtPhone(m.phone)}
                 </a>
@@ -107,7 +107,7 @@ export default function MemberView({
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Status tone={STATUS_TONE[s.status]}>{statusText(s.status, s.daysLeft)}</Status>
                 {s.pause && <Status tone="brand">Paused till {fmtDate(s.pause.to_date)}</Status>}
-                {s.status === "left" && m.left_on && <span className="text-[13px] text-slate-500">since {fmtDate(m.left_on)}</span>}
+                {s.status === "left" && m.left_on && <span className="text-[14px] text-slate-500">since {fmtDate(m.left_on)}</span>}
               </div>
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function MemberView({
           <Fact label="Discount given" value={inr(discountTotal)} tone={discountTotal > 0 ? "text-good" : undefined} />
         </div>
 
-        <dl className="mt-5 grid gap-x-6 gap-y-2 border-t border-line pt-4 text-[14px] sm:grid-cols-2">
+        <dl className="mt-5 grid gap-x-6 gap-y-2 border-t border-line pt-4 text-[15px] sm:grid-cols-2">
           <Detail label="Member since" value={fmtDate(m.joined_on)} />
           <Detail label="Gender / age" value={[m.gender ? m.gender[0]!.toUpperCase() + m.gender.slice(1) : "", age !== null ? `${age} years` : ""].filter(Boolean).join(", ") || "—"} />
           <Detail label="Emergency contact" value={m.emergency_phone ? fmtPhone(m.emergency_phone) : "—"} />
@@ -236,11 +236,11 @@ export default function MemberView({
         ) : (
           <ul>
             {reminders.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 text-[13px] last:border-b-0">
+              <li key={r.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 text-[14px] last:border-b-0">
                 <span className="flex items-center gap-2 text-slate-700">
                   <WhatsApp size={14} className="text-slate-700" /> {REMINDER_LABEL[r.kind]}
                 </span>
-                <span className="text-[13px] text-slate-500">{fmtDateTime(r.sent_at)}</span>
+                <span className="text-[14px] text-slate-500">{fmtDateTime(r.sent_at)}</span>
               </li>
             ))}
           </ul>
@@ -256,7 +256,7 @@ export default function MemberView({
 function Fact({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[13px] font-medium text-slate-600">{label}</div>
+      <div className="text-[14px] font-medium text-slate-600">{label}</div>
       <div className={`font-display text-[20px] font-semibold leading-tight ${tone ?? "text-navy"}`}>{value}</div>
     </div>
   );
@@ -295,17 +295,17 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
             {current && <Status tone="good">Current</Status>}
             {upcoming && <Status tone="warn">Starts {fmtDate(ms.start_date)}</Status>}
           </div>
-          <div className="mt-1 text-[14px] text-slate-600">
+          <div className="mt-1 text-[15px] text-slate-600">
             {fmtDate(ms.start_date)} to {fmtDate(ms.end_date)} <span className="text-slate-500">({diffDays(ms.start_date, ms.end_date) + 1} days)</span>
           </div>
-          <div className="mt-1.5 text-[13px]">
+          <div className="mt-1.5 text-[14px]">
             <PriceLine list={ms.list_price} final={ms.final_price} />
-            {ms.admission_fee > 0 && <span className="ml-2 text-[13px] text-slate-500">+ {inr(ms.admission_fee)} admission fee</span>}
+            {ms.admission_fee > 0 && <span className="ml-2 text-[14px] text-slate-500">+ {inr(ms.admission_fee)} admission fee</span>}
           </div>
-          {ms.notes && <div className="mt-1 text-[13px] italic text-slate-500">“{ms.notes}”</div>}
+          {ms.notes && <div className="mt-1 text-[14px] italic text-slate-500">“{ms.notes}”</div>}
         </div>
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          <div className="text-[13px]">
+          <div className="text-[14px]">
             <span className="text-slate-500">Paid </span>
             <b className="text-good">{inr(ms.paid)}</b>
             {ms.due > 0 && (
@@ -329,7 +329,7 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
         </div>
       </div>
       {changes.length > 0 && (
-        <ul className="border-t border-line px-4 py-2.5 text-[13px] text-slate-600 sm:px-5">
+        <ul className="border-t border-line px-4 py-2.5 text-[14px] text-slate-600 sm:px-5">
           {changes.map((c) => (
             <li key={c.id} className="py-0.5">
               <b className="font-semibold text-navy">{changeText(c)}</b> on {fmtDate(istDate(c.created_at))}
@@ -341,13 +341,13 @@ function MembershipCard({ ms, payments, today, changes }: { ms: MembershipView; 
       {payments.length > 0 && (
         <ul className="border-t border-line bg-slate-50">
           {payments.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5 text-[13px] last:border-b-0">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5 text-[14px] last:border-b-0">
               <span className="text-slate-700">
                 <b className="text-good">{inr(p.amount)}</b> {payModeLabel(p.mode)}, {fmtDate(p.paid_on)}
                 {p.note && <span className="text-slate-500"> ({p.note})</span>}
               </span>
               <span className="flex items-center gap-2">
-                <Link href={`/receipt/${p.id}`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-dim hover:underline [@media(pointer:coarse)]:min-h-10">
+                <Link href={`/receipt/${p.id}`} className="inline-flex items-center gap-1 text-[14px] font-semibold text-accent-dim hover:underline [@media(pointer:coarse)]:min-h-10">
                   <Receipt size={13} /> Receipt #{p.receipt_no}
                 </Link>
                 <ConfirmButton
@@ -400,7 +400,7 @@ function EditMembershipDialog({ ms, onClose }: { ms: MembershipView; onClose: ()
           </label>
           <input id="e-final" inputMode="numeric" className={FIELD} value={v.final_price} onChange={(e) => setV({ ...v, final_price: e.target.value.replace(/[^\d]/g, "") })} />
         </div>
-        <p className="col-span-2 -mt-1 text-[13px] text-slate-500">
+        <p className="col-span-2 -mt-1 text-[14px] text-slate-500">
           {!Number.isNaN(final) && final < ms.list_price ? <span className="font-semibold text-good">Discount {inr(ms.list_price - final)}</span> : "No discount"}
         </p>
         <div>
@@ -468,7 +468,7 @@ function PhotoDialog({ memberId, hasPhoto, onClose, member }: { memberId: string
         <button
           type="button"
           disabled={busy}
-          className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-rose-700 hover:underline"
+          className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-rose-700 hover:underline"
           onClick={async () => {
             if (await run(() => removePhotoAction(memberId))) onClose();
           }}

@@ -30,7 +30,7 @@ export default async function MemberPage({
   return (
     <>
       <div className="mb-2 -mt-2">
-        <Link href="/members" className="inline-flex h-9 items-center gap-1.5 text-[14px] font-semibold text-slate-600 hover:text-navy">
+        <Link href="/members" className="inline-flex h-9 items-center gap-1.5 text-[15px] font-semibold text-slate-600 hover:text-navy">
           <ArrowLeft size={16} /> All members
         </Link>
       </div>

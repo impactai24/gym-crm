@@ -125,7 +125,7 @@ function RenewDialog({ member, latest, oldDue, plans, today, onClose }: { member
       footer={<DialogButtons onClose={onClose} busy={busy} label="Renew & save payment" disabled={active.length === 0} />}
     >
       {oldDue > 0 && (
-        <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+        <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-[14px] text-amber-900">
           {inr(oldDue)} is still due from earlier. Collect it separately with <b>Collect payment</b>.
         </p>
       )}
@@ -181,7 +181,7 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
             <span className={LABEL}>For which plan</span>
             <div className="space-y-2">
               {dues.map((d) => (
-                <label key={d.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-2.5 border border-line has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
+                <label key={d.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-card px-3.5 py-2.5 border border-line has-[:checked]:border-accent has-[:checked]:bg-accent-tint">
                   <span className="flex items-center gap-2.5">
                     <input
                       type="radio"
@@ -191,11 +191,11 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
                         setMembershipId(d.id);
                         setAmount(String(d.due));
                       }}
-                      className="accent-slate-900"
+                      className="accent-accent"
                     />
                     <span>
                       <span className="block font-semibold text-navy">{d.plan_name}</span>
-                      <span className="block text-[13px] text-slate-500">till {fmtDate(d.end_date)}</span>
+                      <span className="block text-[14px] text-slate-500">till {fmtDate(d.end_date)}</span>
                     </span>
                   </span>
                   <span className="font-semibold text-amber-700">{inr(d.due)} due</span>
@@ -205,7 +205,7 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
           </div>
         )}
         {dues.length === 1 && (
-          <p className="rounded-xl bg-paper px-3.5 py-2.5 text-[14px]">
+          <p className="rounded-xl bg-paper px-3.5 py-2.5 text-[15px]">
             <b className="text-navy">{target.plan_name}</b> till {fmtDate(target.end_date)}: <b className="text-amber-700">{inr(target.due)} due</b>
           </p>
         )}

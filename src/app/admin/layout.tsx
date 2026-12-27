@@ -12,13 +12,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await requireSuper();
   return (
     <div className="min-h-[100dvh]">
-      <header className="sticky top-0 z-30 border-b border-slate-900/[0.06] bg-white/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[52px] max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-8">
           <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
-            <Barbell size={28} className="text-navy" />
+            <Barbell size={28} className="text-ink" />
             <span className="min-w-0">
-              <span className="block truncate font-display text-[16px] font-semibold leading-tight tracking-tight text-navy">Gym Manager</span>
-              <span className="block text-[12px] leading-tight text-slate-500">Super admin</span>
+              <span className="block truncate font-display text-[18px] font-semibold leading-tight  text-navy">Gym Manager</span>
+              <span className="block text-[13px] leading-tight text-slate-500">Super admin</span>
             </span>
           </Link>
           <div className="flex items-center gap-1.5">
@@ -31,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-8 sm:pt-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-8 sm:pt-8"><div className="page-in">{children}</div></main>
     </div>
   );
 }

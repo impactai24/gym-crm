@@ -29,7 +29,7 @@ export default async function RemindersPage() {
       />
 
       <SendFrom phone={gym.whatsapp_phone} className="mb-3" />
-      <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-tint px-4 py-3 text-[13px] text-accent-dim ">
+      <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-tint px-4 py-3 text-[14px] text-accent-dim ">
         <Info size={17} className="mt-0.5 shrink-0" />
         <span>
           Renewal reminders appear here <b>{gym.reminder_days} day{gym.reminder_days === 1 ? "" : "s"}</b> before a plan ends, and again once it has ended (for {EXPIRED_FOLLOW_UP_DAYS} days). Fees-due reminders appear once a week.{" "}
@@ -48,7 +48,7 @@ export default async function RemindersPage() {
                 <Link href={`/members/${s.member.id}`} className="min-w-0 flex-1 truncate font-semibold text-slate-900 hover:underline">
                   {s.member.name}
                 </Link>
-                {wished.has(s.member.id) && <span className="text-[13px] text-slate-600">Wished</span>}
+                {wished.has(s.member.id) && <span className="text-[14px] text-slate-600">Wished</span>}
                 <WhatsAppButton href={messageLink("birthday", s, gym)} memberId={s.member.id} membershipId={null} kind="birthday" label="Wish" sentLabel="Sent" />
               </li>
             ))}
@@ -87,11 +87,11 @@ export default async function RemindersPage() {
         ) : (
           <ul>
             {sentToday.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 text-[13px] last:border-b-0">
-                <Link href={`/members/${r.member_id}`} className="text-[15px] font-semibold text-slate-900 hover:underline">
+              <li key={r.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 text-[14px] last:border-b-0">
+                <Link href={`/members/${r.member_id}`} className="text-[16px] font-semibold text-slate-900 hover:underline">
                   {names.get(r.member_id) ?? "Deleted member"}
                 </Link>
-                <span className="text-[13px] text-slate-500">
+                <span className="text-[14px] text-slate-500">
                   {KIND[r.kind]}, {fmtDateTime(r.sent_at)}
                 </span>
               </li>

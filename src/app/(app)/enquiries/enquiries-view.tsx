@@ -72,10 +72,10 @@ function EnquiryRow({ r: { e, memberId, href }, today, onEdit }: { r: Row; today
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-semibold text-slate-900">{e.name}</div>
-          <a href={`tel:+91${e.phone}`} className="inline-flex items-center gap-1 text-[13px] text-slate-600 hover:text-accent-dim">
+          <a href={`tel:+91${e.phone}`} className="inline-flex items-center gap-1 text-[14px] text-slate-600 hover:text-accent-dim">
             <Phone size={13} /> {fmtPhone(e.phone)}
           </a>
-          {e.note && <p className="mt-1 whitespace-pre-line text-[14px] text-slate-700">{e.note}</p>}
+          {e.note && <p className="mt-1 whitespace-pre-line text-[15px] text-slate-700">{e.note}</p>}
         </div>
         <div className="shrink-0 text-right">
           {e.status === "open" ? (
@@ -83,7 +83,7 @@ function EnquiryRow({ r: { e, memberId, href }, today, onEdit }: { r: Row; today
           ) : (
             <Status tone={e.status === "joined" ? "good" : "plain"}>{e.status === "joined" ? "Joined" : "Not interested"}</Status>
           )}
-          <div className="mt-0.5 text-[13px] text-slate-600">asked {fmtDate(istDate(e.created_at))}</div>
+          <div className="mt-0.5 text-[14px] text-slate-600">asked {fmtDate(istDate(e.created_at))}</div>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

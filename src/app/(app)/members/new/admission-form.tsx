@@ -68,7 +68,7 @@ export default function AdmissionForm({ plans, today, from }: { plans: Plan[]; t
   }
 
   const phoneNote = existing ? (
-    <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[13px] text-amber-900">
+    <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[14px] text-amber-900">
       This number belongs to <b>{existing.name}</b>.{" "}
       <Link href={`/members/${existing.id}`} className="font-semibold underline">
         Open their profile to renew
@@ -103,7 +103,7 @@ export default function AdmissionForm({ plans, today, from }: { plans: Plan[]; t
         </div>
         <Problem message={error} />
         {/* Phone: the save button stays in reach above the bottom tabs while the form is filled in. */}
-        <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex gap-2 border-t border-line bg-white px-4 py-2.5 lg:static lg:mt-5 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex gap-2 border-t border-line bg-card px-4 py-2.5 lg:static lg:mt-5 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
           <Link href="/members" className={`${PLAIN} hidden lg:inline-flex`}>
             Cancel
           </Link>

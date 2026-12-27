@@ -58,7 +58,7 @@ export function PhotoPicker({
           </span>
         )}
         {preview && onClear && (
-          <button type="button" onClick={onClear} aria-label="Remove photo" className="absolute -right-1 -top-1 flex size-7 items-center justify-center rounded-full bg-white text-slate-500 border border-line hover:text-rose-600">
+          <button type="button" onClick={onClear} aria-label="Remove photo" className="absolute -right-1 -top-1 flex size-7 items-center justify-center rounded-full bg-card text-slate-500 border border-line hover:text-rose-600">
             <X size={14} />
           </button>
         )}

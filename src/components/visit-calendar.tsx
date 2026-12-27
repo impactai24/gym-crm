@@ -11,13 +11,13 @@ export function VisitCalendar({ month, days, today }: { month: string; days: Set
   const came = list.filter((d) => days.has(d)).length;
   return (
     <div>
-      <p className="flex items-baseline justify-between text-[14px]">
+      <p className="flex items-baseline justify-between text-[15px]">
         <span className="font-semibold text-navy">{MONTH.format(new Date(`${first}T00:00:00Z`))}</span>
         <span className="text-slate-600">
           came {came} day{came === 1 ? "" : "s"}
         </span>
       </p>
-      <div className="mt-2 grid max-w-[336px] grid-cols-7 gap-1 text-center text-[13px]">
+      <div className="mt-2 grid max-w-[336px] grid-cols-7 gap-1 text-center text-[14px]">
         {["M", "T", "W", "T", "F", "S", "S"].map((w, i) => (
           <span key={i} className="text-slate-500" aria-hidden="true">
             {w}
@@ -31,7 +31,7 @@ export function VisitCalendar({ month, days, today }: { month: string; days: Set
           return (
             <span
               key={d}
-              className={`flex aspect-square items-center justify-center rounded-full ${on ? "bg-slate-900 font-semibold text-white" : d > today ? "text-slate-400" : "text-slate-600"} ${d === today && !on ? "border border-navy" : ""}`}
+              className={`flex aspect-square items-center justify-center rounded-full ${on ? "bg-ink font-semibold text-paper" : d > today ? "text-slate-400" : "text-slate-600"} ${d === today && !on ? "border border-navy" : ""}`}
             >
               {Number(d.slice(8))}
               {on && <span className="sr-only"> came</span>}

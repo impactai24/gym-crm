@@ -44,11 +44,11 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         noValidate
-        className={`dialog-card flex max-h-[94dvh] w-full ${wide ? "max-w-2xl" : "max-w-lg"} flex-col overflow-hidden rounded-t-[24px] bg-white sm:rounded-[20px]`}
+        className={`dialog-card flex max-h-[94dvh] w-full ${wide ? "max-w-2xl" : "max-w-lg"} flex-col overflow-hidden rounded-t-[24px] bg-card sm:rounded-[20px]`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="font-display text-[18px] tracking-tight font-semibold leading-tight text-navy">{title}</h2>
+            <h2 className="font-display text-[18px]  font-semibold leading-tight text-navy">{title}</h2>
             {sub && <div className="mt-0.5 text-sm text-slate-500">{sub}</div>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="flex size-9 shrink-0 items-center justify-center rounded-full text-navy hover:bg-navy/[0.06]">
@@ -56,7 +56,7 @@ export function Dialog({
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5">{children}</div>
-        {footer && <div className="pb-safe flex flex-wrap justify-end gap-2 border-t border-line bg-white px-5 py-3">{footer}</div>}
+        {footer && <div className="pb-safe flex flex-wrap justify-end gap-2 border-t border-line bg-card px-5 py-3">{footer}</div>}
       </Box>
     </div>
   );
@@ -83,7 +83,7 @@ export function Problem({ message }: { message?: string }) {
   }, [message]);
   if (!message) return null;
   return (
-    <p ref={ref} role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700">
+    <p ref={ref} role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[14px] text-rose-700">
       {message}
     </p>
   );
@@ -141,7 +141,7 @@ export function ConfirmButton({
   // Thumb-sized on touch screens: a wrong tap here deletes something.
   const size = "inline-flex h-7 items-center rounded-lg px-2.5 font-semibold [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:px-3.5 [@media(pointer:coarse)]:text-[13px]";
   return (
-    <span className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 px-2.5 py-1.5 text-[13px] text-rose-800 border border-rose-200">
+    <span className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 px-2.5 py-1.5 text-[14px] text-rose-800 border border-rose-200">
       <span>{question}</span>
       <button
         type="button"

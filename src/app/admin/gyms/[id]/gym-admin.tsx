@@ -51,7 +51,7 @@ function Subscription({ gym, today }: { gym: GymLite; today: string }) {
         <span className="font-display text-[21px] font-semibold text-navy">{gym.paid_till ? fmtDate(gym.paid_till) : "No end date"}</span>
         {gym.paid_till && <Status tone={sub.tone}>{sub.due ? sub.label : "Paid"}</Status>}
       </div>
-      <p className="mt-1 text-[13px] text-slate-500">When the gym pays you, add the months here. It counts on from the current end date.</p>
+      <p className="mt-1 text-[14px] text-slate-500">When the gym pays you, add the months here. It counts on from the current end date.</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {[1, 3, 6, 12].map((m) => (
           <button key={m} type="button" disabled={busy} className={`${SECONDARY} h-11 px-0`} onClick={() => run(() => extendGymAction(gym.id, m))}>
@@ -82,7 +82,7 @@ function Details({ gym }: { gym: GymLite }) {
           <Pencil size={13} /> Edit
         </button>
       </div>
-      <dl className="mt-3 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 text-[13px]">
+      <dl className="mt-3 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 text-[14px]">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-slate-500">{k}</dt>
@@ -145,7 +145,7 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
           <Plus size={13} /> Add login
         </button>
       </div>
-      <p className="mt-1 text-[13px] text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym.</p>
+      <p className="mt-1 text-[14px] text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym.</p>
       <ul className="mt-3 divide-y divide-line">
         {logins.map((l) => (
           <li key={l.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -155,7 +155,7 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
                 {!l.active && <Status tone="bad">Turned off</Status>}
                 {l.locked && <Status tone="warn">Locked: wrong password</Status>}
               </p>
-              <p className="text-[13px] text-slate-500">
+              <p className="text-[14px] text-slate-500">
                 <a href={`tel:+91${l.phone}`} className="hover:text-accent-dim">
                   {fmtPhone(l.phone)}
                 </a>{" "}
@@ -268,7 +268,7 @@ function Danger({ gym }: { gym: GymLite }) {
   return (
     <section className={`${CARD} p-4 sm:p-5 lg:col-span-2`}>
       <p className={SECTION}>Pause or delete</p>
-      <p className="mt-1 text-[14px] text-slate-600">
+      <p className="mt-1 text-[15px] text-slate-600">
         {paused
           ? "This gym is paused: its logins can't sign in. All its data is kept."
           : "Pausing stops this gym's logins from signing in (for example, when they stop paying). Nothing is deleted."}
@@ -321,7 +321,7 @@ function DeleteGym({ gym, onClose }: { gym: GymLite; onClose: () => void }) {
         </>
       }
     >
-      <p className="text-[14px] text-slate-600">
+      <p className="text-[15px] text-slate-600">
         All of <b>{gym.name}</b>&apos;s members, payments, photos, plans and logins will be deleted for ever. To only stop them using it, pause the gym instead.
       </p>
       <label htmlFor="d-name" className={`${LABEL} mt-4`}>

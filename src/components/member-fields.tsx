@@ -18,7 +18,7 @@ export function MemberFields({ value, set, phoneNote }: { value: MemberInput; se
           Mobile number <span className="text-rose-500">*</span>
         </label>
         <div className="flex">
-          <span className="flex items-center rounded-l-xl border border-r-0 border-slate-900/[0.13] bg-slate-50 px-3 text-sm text-slate-500">+91</span>
+          <span className="flex items-center rounded-l-xl border border-r-0 border-line bg-slate-50 px-3 text-sm text-slate-500">+91</span>
           <input
             id="m-phone"
             inputMode="tel"

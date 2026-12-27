@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { BellRing, Search } from "@/components/icons";
-import { PlateRack } from "@/components/art";
 import { DuesRow, RenewalRow } from "@/components/member-rows";
-import { Avatar, Empty, Panel, Figure, Figures } from "@/components/ui";
+import { Avatar, Empty, Panel, PageHead, Figure, Figures } from "@/components/ui";
 import { EXPIRED_FOLLOW_UP_DAYS, birthdays, enquiriesDue, getGym, notComing, reminderQueue, renewalOrder } from "@/lib/data";
 import { fmtDay, fmtShort, istDate, monthStart, todayIST } from "@/lib/dates";
 import { CARD, FIELD, SMALL, SMALL_PRIMARY } from "@/lib/look";
@@ -53,47 +52,38 @@ export default async function Dashboard() {
 
   return (
     <>
-      <section className={`${CARD} gym-lines overflow-hidden`}>
-        <div className="grid gap-x-10 gap-y-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,470px)] xl:items-center">
-          <div>
-            <h1 className="font-display text-[22px] font-semibold leading-tight tracking-tight text-navy sm:text-[26px]">{fmtDay(today)}</h1>
-            <p className="mt-1 text-[14px] text-slate-500">
-              {present.length} member{present.length === 1 ? "" : "s"}
-            </p>
-            <form action="/members" className="relative mt-4 max-w-md">
-              <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-              <input name="q" className={`${FIELD} h-11 !rounded-full !pl-11`} placeholder="Search name or phone" aria-label="Find a member" />
-            </form>
-          </div>
-          <PlateRack
-            groups={[
-              { label: "Active", count: active.length, href: "/members?status=active", colour: "green" },
-              { label: "Ending soon", count: expiring.length, href: "/members?status=expiring", colour: "yellow" },
-              { label: "Expired", count: expired.length, href: "/members?status=expired", colour: "red" },
-            ]}
-          />
-        </div>
-        {queue.renewals.length > 0 && (
-          <Link href="/reminders" className="flex items-center gap-3 border-t border-line bg-slate-50 px-4 py-3 text-navy hover:bg-slate-100 focus-visible:-outline-offset-2 sm:px-6">
-            <BellRing size={22} />
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold leading-snug">
-                {queue.renewals.length} renewal reminder{queue.renewals.length === 1 ? "" : "s"} to send today
-              </span>
-              <span className="block text-[13px] leading-snug text-slate-500">Plans ending in {gym.reminder_days} days or already ended</span>
+      <PageHead title={fmtDay(today)} sub={`${present.length} member${present.length === 1 ? "" : "s"}`} />
+      <form action="/members" className="relative mb-4 max-w-xl">
+        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+        <input name="q" className={`${FIELD} !rounded-full !pl-11`} placeholder="Search name or phone" aria-label="Find a member" />
+      </form>
+      <Figures cols="grid-cols-3">
+        <Figure label="Active" value={active.length} href="/members?status=active" />
+        <Figure label="Ending soon" value={expiring.length} tone={expiring.length ? "warn" : "plain"} href="/members?status=expiring" />
+        <Figure label="Expired" value={expired.length} tone={expired.length ? "bad" : "plain"} href="/members?status=expired" />
+      </Figures>
+      {queue.renewals.length > 0 && (
+        <Link href="/reminders" className={`${CARD} tile-lift mt-3 flex items-center gap-3 px-4 py-3 text-ink`}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-dim">
+            <BellRing size={18} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold leading-snug">
+              {queue.renewals.length} renewal reminder{queue.renewals.length === 1 ? "" : "s"} to send today
             </span>
-            <span className={`${SMALL_PRIMARY} shrink-0`}>Open</span>
-          </Link>
-        )}
-      </section>
+            <span className="block text-[14px] leading-snug text-slate-500">Plans ending in {gym.reminder_days} days or already ended</span>
+          </span>
+          <span className={`${SMALL_PRIMARY} shrink-0`}>Open</span>
+        </Link>
+      )}
 
       {plans.length === 0 && (
-        <p className="mt-4 rounded-2xl bg-accent-tint px-4 py-3 text-[14px] text-accent-dim">
+        <p className="mt-4 rounded-2xl bg-accent-tint px-4 py-3 text-[15px] text-accent-dim">
           Start by adding your plans and prices on the <Link href="/plans" className="font-semibold underline">Plans</Link> page.
         </p>
       )}
 
-      <div className="mt-4">
+      <div className="mt-3">
         <Figures cols="grid-cols-3">
           <Figure label="Fees due" value={inr(duesTotal)} sub={`${withDues.length} member${withDues.length === 1 ? "" : "s"}`} tone={duesTotal ? "warn" : "plain"} href="/members?status=dues" />
           <Figure label="Today" value={inr(paidToday.reduce((n, p) => n + p.amount, 0))} sub={`${paidToday.length} payment${paidToday.length === 1 ? "" : "s"}`} href="/payments?range=today" />
@@ -122,7 +112,7 @@ export default async function Dashboard() {
             </ul>
           )}
           {renewals.length > 12 && (
-            <Link href="/members?status=expiring" className="block border-t border-line px-5 py-3 text-center text-[13px] font-semibold text-accent-dim hover:bg-accent-tint">
+            <Link href="/members?status=expiring" className="block border-t border-line px-5 py-3 text-center text-[14px] font-semibold text-accent-dim hover:bg-accent-tint">
               See all {renewals.length}
             </Link>
           )}
@@ -140,7 +130,7 @@ export default async function Dashboard() {
               </ul>
             )}
             {withDues.length > 6 && (
-              <Link href="/members?status=dues" className="block border-t border-line px-5 py-3 text-center text-[13px] font-semibold text-accent-dim hover:bg-accent-tint">
+              <Link href="/members?status=dues" className="block border-t border-line px-5 py-3 text-center text-[14px] font-semibold text-accent-dim hover:bg-accent-tint">
                 See all {withDues.length}
               </Link>
             )}
@@ -158,17 +148,17 @@ export default async function Dashboard() {
                       <div className="flex min-w-0 items-center gap-3">
                         {m && <Avatar member={m} size={32} />}
                         <div className="min-w-0">
-                          <Link href={m ? `/members/${m.id}` : "#"} className="block truncate text-[13px] font-semibold text-slate-900 hover:underline">
+                          <Link href={m ? `/members/${m.id}` : "#"} className="block truncate text-[14px] font-semibold text-slate-900 hover:underline">
                             {m?.name ?? "Deleted member"}
                           </Link>
-                          <div className="text-[13px] text-slate-500">
+                          <div className="text-[14px] text-slate-500">
                             {fmtShort(p.paid_on)}, {payModeLabel(p.mode)}
                           </div>
                         </div>
                       </div>
                       <Link href={`/receipt/${p.id}`} className="shrink-0 text-right">
                         <span className="block font-semibold text-good">{inr(p.amount)}</span>
-                        <span className="block text-[13px] text-accent-dim hover:underline">Receipt #{p.receipt_no}</span>
+                        <span className="block text-[14px] text-accent-dim hover:underline">Receipt #{p.receipt_no}</span>
                       </Link>
                     </li>
                   );

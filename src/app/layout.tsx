@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import "./globals.css";
 
-// The CreateVerse CRM's family. latin-ext carries the ₹ sign; Hindi letters use the phone's own font.
-const poppins = Poppins({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-poppins", display: "swap" });
+// The family of CreateVerse Billing and Presence Badhao; its width axis is used for headings. latin-ext carries the ₹ sign.
+const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Gym Manager", template: "%s | Gym Manager" },
@@ -17,12 +17,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FFFFFF",
+  themeColor: "#f4eee3",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={anek.variable}>
       <body>{children}</body>
     </html>
   );

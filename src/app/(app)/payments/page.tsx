@@ -74,15 +74,15 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                   <Link href={`/receipt/${p.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-accent-tint">
                     {m && <Avatar member={m} size={36} />}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-slate-900">{m?.name ?? "Deleted member"}</span>
-                      <span className="block truncate text-[13px] text-slate-500">
+                      <span className="block truncate text-[15px] font-semibold text-slate-900">{m?.name ?? "Deleted member"}</span>
+                      <span className="block truncate text-[14px] text-slate-500">
                         {fmtDate(p.paid_on)}, {payModeLabel(p.mode)}
                         {ms ? `, ${ms.plan_name}` : ""}
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block font-semibold text-good">{inr(p.amount)}</span>
-                      <span className="block text-[12px] text-accent-dim">#{p.receipt_no}</span>
+                      <span className="block text-[13px] text-accent-dim">#{p.receipt_no}</span>
                     </span>
                   </Link>
                 </li>
@@ -119,7 +119,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                             <Avatar member={m} size={28} />
                             <span>
                               <span className="block font-semibold text-slate-900">{m.name}</span>
-                              <span className="block text-[13px] text-slate-500">{fmtPhone(m.phone)}</span>
+                              <span className="block text-[14px] text-slate-500">{fmtPhone(m.phone)}</span>
                             </span>
                           </Link>
                         ) : (
@@ -136,7 +136,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             </table>
           </div>
           {list.length > shown.length && (
-            <p className="border-t border-line px-4 py-3 text-center text-[13px] text-slate-500">
+            <p className="border-t border-line px-4 py-3 text-center text-[14px] text-slate-500">
               Showing the newest {shown.length} of {list.length}. The totals above count all of them; press Excel for the full list.
             </p>
           )}

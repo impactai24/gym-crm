@@ -149,7 +149,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
                     <Link href={`/members/${r.member.id}`} className="block truncate font-semibold text-slate-900 hover:text-accent-dim hover:underline">
                       {r.member.name}
                     </Link>
-                    <a href={`tel:+91${r.member.phone}`} className="text-[13px] text-slate-500 hover:text-accent-dim">
+                    <a href={`tel:+91${r.member.phone}`} className="text-[14px] text-slate-500 hover:text-accent-dim">
                       {fmtPhone(r.member.phone)}
                     </a>
                   </div>
@@ -157,23 +157,23 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
                 {/* Phone: status sits beside the name. Computer: it is the third column. */}
                 <div className="shrink-0 text-right md:order-3 md:text-left">
                   <Status tone={STATUS_TONE[r.status]}>{statusText(r.status, r.daysLeft)}</Status>
-                  {r.pausedTill && r.status !== "left" && <div className="text-[13px] font-semibold text-accent">Paused till {fmtDate(r.pausedTill)}</div>}
-                  {r.away !== null && <div className="text-[13px] font-semibold text-rose-700">{r.away} days away</div>}
-                  {r.plan && <div className="mt-1 text-[13px] text-slate-500">till {fmtDate(r.plan.end_date)}</div>}
-                  {r.due > 0 && <div className="mt-0.5 hidden text-[13px] font-semibold text-amber-700 md:block">{inr(r.due)} due</div>}
+                  {r.pausedTill && r.status !== "left" && <div className="text-[14px] font-semibold text-accent">Paused till {fmtDate(r.pausedTill)}</div>}
+                  {r.away !== null && <div className="text-[14px] font-semibold text-rose-700">{r.away} days away</div>}
+                  {r.plan && <div className="mt-1 text-[14px] text-slate-500">till {fmtDate(r.plan.end_date)}</div>}
+                  {r.due > 0 && <div className="mt-0.5 hidden text-[14px] font-semibold text-amber-700 md:block">{inr(r.due)} due</div>}
                 </div>
-                <div className="col-span-2 flex min-w-0 items-baseline gap-2 text-[13px] md:order-2 md:col-span-1 md:block">
+                <div className="col-span-2 flex min-w-0 items-baseline gap-2 text-[14px] md:order-2 md:col-span-1 md:block">
                   {r.plan ? (
                     <>
                       <div className="truncate font-medium text-slate-800">{r.plan.name}</div>
-                      <div className="shrink-0 text-[13px]">
+                      <div className="shrink-0 text-[14px]">
                         <PriceLine list={r.plan.list} final={r.plan.final} compact />
                       </div>
                     </>
                   ) : (
                     <span className="text-slate-500">No plan</span>
                   )}
-                  {r.due > 0 && <span className="ml-auto shrink-0 text-[13px] font-semibold text-amber-700 md:hidden">{inr(r.due)} due</span>}
+                  {r.due > 0 && <span className="ml-auto shrink-0 text-[14px] font-semibold text-amber-700 md:hidden">{inr(r.due)} due</span>}
                 </div>
                 <div className="col-span-2 flex flex-wrap items-center gap-2 md:order-4 md:col-span-1 md:justify-end">
                   {r.renewal && (r.status === "expiring" || r.status === "expired") && (
@@ -197,7 +197,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
         </button>
       )}
       {shown.length > 0 && (
-        <p className="mt-3 text-center text-[13px] text-slate-500">
+        <p className="mt-3 text-center text-[14px] text-slate-500">
           {Math.min(limit, shown.length)} of {shown.length} shown
         </p>
       )}

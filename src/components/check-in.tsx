@@ -22,15 +22,15 @@ export function CheckInButton({ memberId, name, day, came, time, big }: { member
           setPressed(!on);
           if (!(await run(() => markVisitAction(memberId, day, !on)))) setPressed(null);
         }}
-        className={`btn !gap-1.5 font-semibold ${big ? "h-10 w-full px-4 text-[13px] sm:w-auto" : "h-10 min-w-[104px] px-3.5 text-[13px]"} ${
-          on ? "border border-emerald-200 bg-good-bg text-good" : "btn-primary"
+        className={`btn !gap-1.5 font-semibold ${big ? "h-10 w-full px-4 text-[14px] sm:w-auto" : "h-10 min-w-[104px] px-3.5 text-[14px]"} ${
+          on ? "border border-good/30 bg-good-bg text-good" : "btn-primary"
         }`}
       >
         {on && <CheckCircle2 size={16} />}
         {on ? (time ? time.toLowerCase() : big ? "Came today" : "Came") : big ? "Mark in today" : "Mark in"}
       </button>
       {error && (
-        <span role="alert" className="max-w-[180px] text-right text-[12px] text-rose-700">
+        <span role="alert" className="max-w-[180px] text-right text-[13px] text-rose-700">
           {error}
         </span>
       )}

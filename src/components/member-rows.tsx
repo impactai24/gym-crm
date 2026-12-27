@@ -29,7 +29,7 @@ function Who({ s }: { s: MemberSummary }) {
         <Link href={`/members/${s.member.id}`} className="block truncate font-semibold text-slate-900 hover:text-accent-dim hover:underline">
           {s.member.name}
         </Link>
-        <a href={`tel:+91${s.member.phone}`} className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] text-slate-500 hover:text-accent-dim">
+        <a href={`tel:+91${s.member.phone}`} className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] text-slate-500 hover:text-accent-dim">
           <Phone size={13} /> {fmtPhone(s.member.phone)}
         </a>
       </div>
@@ -48,7 +48,7 @@ export function RenewalRow({ s, gym, plans, today }: { s: MemberSummary; gym: Gy
         <Who s={s} />
         <div className="shrink-0 text-right">
           <Status tone={tone}>{daysLeftLabel(d)}</Status>
-          <div className="mt-1 text-[13px] text-slate-500">
+          <div className="mt-1 text-[14px] text-slate-500">
             {s.latest?.plan_name}, {fmtShort(s.latest?.end_date)}
           </div>
         </div>
@@ -78,7 +78,7 @@ export function DuesRow({ s, gym, today }: { s: MemberSummary; gym: Gym; today: 
         <Who s={s} />
         <div className="shrink-0 text-right">
           <div className="font-display text-[19px] font-semibold leading-tight text-amber-700">{inr(s.due)}</div>
-          <div className="text-[13px] text-slate-500">due</div>
+          <div className="text-[14px] text-slate-500">due</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:w-[340px] sm:justify-end xl:w-auto xl:justify-start">

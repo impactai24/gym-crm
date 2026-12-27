@@ -130,7 +130,7 @@ function ChangePlanDialog({ target: t, plans, today, onClose }: { target: Change
         )}
         {mode === "switch" &&
           (others.length === 0 ? (
-            <p className="text-[14px] text-slate-600">There is no other plan on sale. Add one on the Plans page.</p>
+            <p className="text-[15px] text-slate-600">There is no other plan on sale. Add one on the Plans page.</p>
           ) : (
             <>
               <span className={LABEL}>Move to</span>
@@ -157,7 +157,7 @@ function ChangePlanDialog({ target: t, plans, today, onClose }: { target: Change
       </label>
       <input id="c-note" className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} />
 
-      <div className="mt-5 rounded-2xl bg-paper px-4 py-3 text-[14px] text-slate-700">
+      <div className="mt-5 rounded-2xl bg-paper px-4 py-3 text-[15px] text-slate-700">
         Valid till <span className="text-slate-500 line-through">{fmtDate(t.end_date)}</span> <b className="text-navy">{fmtDate(newEnd)}</b>
       </div>
       <Problem message={error} />
@@ -221,7 +221,7 @@ export function AddDaysToAll({ running }: { running: number }) {
               <Problem message={error} />
             </>
           ) : (
-            <p className="text-[15px] text-slate-700">
+            <p className="text-[16px] text-slate-700">
               {done} member{done === 1 ? "" : "s"} got {n} extra day{n === 1 ? "" : "s"}.
             </p>
           )}

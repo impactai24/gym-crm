@@ -134,7 +134,7 @@ export default function AttendanceView({
                     <Link href={`/members/${r.member.id}`} className="block truncate font-semibold text-slate-900 hover:text-accent-dim hover:underline">
                       {r.member.name}
                     </Link>
-                    <div className="flex flex-wrap items-center gap-x-2.5 text-[13px] text-slate-600">
+                    <div className="flex flex-wrap items-center gap-x-2.5 text-[14px] text-slate-600">
                       {r.away && show === "away" ? (
                         <span className="font-semibold text-rose-700">
                           {r.daysAway! >= windowDays ? `${windowDays}+` : r.daysAway} days away
@@ -153,7 +153,7 @@ export default function AttendanceView({
                 {show === "away" && !q && r.awayHref && (
                   <div className="flex items-center gap-2 pl-[52px]">
                     <WhatsAppButton href={r.awayHref} memberId={r.member.id} membershipId={null} kind="absent" label="Message" sentLabel="Sent" />
-                    <a href={`tel:+91${r.member.phone}`} className="text-[13px] font-semibold text-accent hover:underline [@media(pointer:coarse)]:py-2">
+                    <a href={`tel:+91${r.member.phone}`} className="text-[14px] font-semibold text-accent hover:underline [@media(pointer:coarse)]:py-2">
                       Call {fmtPhone(r.member.phone)}
                     </a>
                     {r.messagedOn && <span className={`${ROW_NOTE} sm:!order-last sm:!ml-auto`}>Sent {fmtShort(r.messagedOn)}</span>}
