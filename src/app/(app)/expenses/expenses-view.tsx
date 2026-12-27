@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
 import { Download, Pencil, Plus, Trash2 } from "@/components/icons";
+import { OwnerOnly } from "@/components/owner-only";
 import { Empty, Panel } from "@/components/ui";
 import { deleteExpenseAction, saveExpenseAction, type ExpenseInput } from "@/lib/actions";
 import { fmtDate } from "@/lib/dates";
@@ -43,7 +44,9 @@ export default function ExpensesView({ expenses, today, exportHref }: { expenses
                   <button type="button" className={SMALL} onClick={() => setEditing(e)}>
                     <Pencil size={13} aria-label={`Edit ${e.category}`} />
                   </button>
-                  <ConfirmButton className={`${SMALL} text-rose-700`} label={<Trash2 size={13} aria-label={`Delete ${e.category}`} />} question="Delete this expense?" onConfirm={() => run(() => deleteExpenseAction(e.id)).then(() => undefined)} />
+                  <OwnerOnly>
+                    <ConfirmButton className={`${SMALL} text-rose-700`} label={<Trash2 size={13} aria-label={`Delete ${e.category}`} />} question="Delete this expense?" onConfirm={() => run(() => deleteExpenseAction(e.id)).then(() => undefined)} />
+                  </OwnerOnly>
                 </div>
               </li>
             ))}

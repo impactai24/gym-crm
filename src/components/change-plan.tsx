@@ -21,6 +21,8 @@ export interface ChangeTarget {
   paid: number;
   /** Days already added, cut or paused on this plan. */
   moved: number;
+  /** Free days typed in by hand, usually when it was sold. */
+  extra: number;
 }
 
 const MODES = [
@@ -61,18 +63,19 @@ function ChangePlanDialog({ target: t, plans, today, onClose }: { target: Change
   const plan = others.find((p) => p.id === planId);
   const [price, setPrice] = useState(String(others[0]?.price ?? ""));
   const [note, setNote] = useState("");
+  const [keepExtra, setKeepExtra] = useState(true);
   const { run, busy, error, setError } = useRun();
 
   const n = Number(days) || 0;
   const pauseDays = diffDays(from, to) + 1;
   const newEnd =
-    mode === "add" ? addDays(t.end_date, n) : mode === "cut" ? addDays(t.end_date, -n) : mode === "pause" ? addDays(t.end_date, Math.max(0, pauseDays)) : plan ? addDays(planEnd(t.start_date, plan.duration_value, plan.duration_unit), t.moved) : t.end_date;
+    mode === "add" ? addDays(t.end_date, n) : mode === "cut" ? addDays(t.end_date, -n) : mode === "pause" ? addDays(t.end_date, Math.max(0, pauseDays)) : plan ? addDays(planEnd(t.start_date, plan.duration_value, plan.duration_unit), t.moved + (keepExtra ? t.extra : 0)) : t.end_date;
   const total = (toRupees(price) || 0) + t.admission_fee;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const ok = await run(() =>
-      mode === "pause" ? pausePlanAction(t.id, from, to, note) : mode === "switch" ? switchPlanAction(t.id, planId, price, note) : changeDaysAction(t.id, mode === "cut" ? -n : n, note),
+      mode === "pause" ? pausePlanAction(t.id, from, to, note) : mode === "switch" ? switchPlanAction(t.id, planId, price, note, keepExtra) : changeDaysAction(t.id, mode === "cut" ? -n : n, note),
     );
     if (ok) onClose();
   }
@@ -148,6 +151,11 @@ function ChangePlanDialog({ target: t, plans, today, onClose }: { target: Change
               <p className={HINT}>
                 Already paid {inr(t.paid)}. {total > t.paid ? `${inr(total - t.paid)} will show as due.` : total < t.paid ? `That is more than the new total of ${inr(total)}, so raise the price or delete the payment first.` : "Nothing more to pay."}
               </p>
+              {t.extra > 0 && (
+                <label className="mt-3 flex items-center gap-2 text-[15px] text-navy">
+                  <input type="checkbox" checked={keepExtra} onChange={(e) => setKeepExtra(e.target.checked)} className="size-4 accent-accent" /> Keep the {t.extra} extra day{t.extra === 1 ? "" : "s"} given on this plan
+                </label>
+              )}
             </>
           ))}
       </div>

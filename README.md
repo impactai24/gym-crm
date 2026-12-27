@@ -87,7 +87,7 @@ On a gym's page you can:
 
 - **Subscription:** press +1, +3, +6 or +12 months when the gym pays you. Months are added from the paid-till date (or from today if it has passed). The owner sees a notice from 7 days before the end; nothing is blocked.
 - **Details:** edit the gym's details and WhatsApp number, call or WhatsApp the gym.
-- **Logins:** add more logins (for example a manager), set a new password, turn a login off, or remove one. Each login needs its own mobile number. A new password or turning a login off signs that person out everywhere.
+- **Logins:** add more logins, each an *owner* or a *manager* (see below), set a new password, turn a login off, or remove one. Each login needs its own mobile number. A new password or turning a login off signs that person out everywhere.
 - **Pause:** a paused gym can't sign in (anyone signed in is sent out on their next tap). Its data is kept. **Turn back on** lets them in again.
 - **Delete:** removes the gym and all its members, payments and photos. You must type the gym's exact name first.
 
@@ -97,8 +97,13 @@ The gym list shows each gym's active members and this month's collection, with f
 
 - The super admin signs in with **email + password**. Gym logins use **mobile number + password**.
 - The super admin goes to the gym list; a gym login goes straight to its own gym.
-- 5 wrong passwords lock that login for 15 minutes. Setting a new password for a login (on the gym's page) lifts the lock at once.
-- Gym owners can change their own password on **Settings**.
+- 5 wrong passwords block that phone, computer or internet address from that login for 15 minutes. A phone that has signed in before is counted by itself, so a stranger's wrong tries never block the owner's own phone.
+- After 50 wrong tries in 15 minutes from devices that never signed in, all new devices have to wait. Setting a new password for a login (on the gym's page) lifts its blocks at once.
+- **Sign out** ends that sign-in on the server too, so a copied login cookie stops working. Other phones stay signed in.
+- Everyone can change their own password on **Settings**.
+- **Owners** can do everything in their gym. **Managers** can't delete anything, or change the gym's settings and plans. They can still add members, renew, take payments, change a member's plan and mark attendance.
+- Deleted payments are listed at the bottom of **Payments** for owners, with who deleted each one and when.
+- **Updating from an older version:** run `supabase/schema.sql` again *before* deploying, or the site will not open until you do. Each gym's oldest login becomes its owner and the others become managers; change this on the gym's page.
 
 ## How the main rules work
 
@@ -108,10 +113,10 @@ The gym list shows each gym's active members and this month's collection, with f
 - **Fees due:** price charged + admission fee − payments received. Part payments are allowed, and a payment can't go above what is due.
 - **Changing a running plan** (member page, *Change plan*):
   - *Add days* and *Cut days* move the last day. Days already used can't be cut.
-  - *Pause* adds the paused days to the end. *End pause* early takes the unused ones back.
-  - *Other plan* keeps the start date and the money already paid; any difference shows as fees due.
+  - *Pause* adds the paused days to the end. *End pause* early takes the unused ones back. A pause that has not started has *Cancel pause* in the plan's list of changes. Days can't be cut until the pause is over, ended or cancelled.
+  - *Other plan* keeps the start date and the money already paid; any difference shows as fees due. Free days given when the plan was sold are kept unless you untick them.
   - A renewal waiting behind the plan moves by the same number of days. Every change is listed on the member's page.
-  - **Plans → Add days to everyone** is for days the gym was closed.
+  - **Plans → Add days to everyone** is for days the gym was closed. If it stops partway, doing it again within an hour with the same days and reason finishes the rest.
 - **Attendance** is off for a new gym. The owner turns it on in **Settings**. Turning it off hides it everywhere and keeps the days already marked. *Not coming* means 3 days or more without a visit on a running plan that is not paused.
 - **Enquiries** move to *Joined* by themselves when that mobile number is admitted.
 - **Reports:** profit is money collected less expenses entered. *Plans renewed* counts plans that ended in the period and were followed by another.
@@ -122,7 +127,7 @@ The gym list shows each gym's active members and this month's collection, with f
   - *Left*: the owner marked them as having left. They are kept out of reminders and counts.
 - **WhatsApp reminders and receipts:**
   - The **Reminders** page lists members whose plan ends within the set number of days (2 by default), and expired members for up to 30 days.
-  - Pressing *Remind* or *Send on WhatsApp* opens WhatsApp with the message filled in; the person presses Send. Reminders are recorded, so the member leaves today's list.
+  - Pressing *Remind* or *Send on WhatsApp* opens WhatsApp with the message filled in; the person presses Send. Reminders are recorded, so the member leaves today's list. If their end date moves afterwards, they come back on the list near the new date.
   - It uses free `wa.me` links, so there is no cost and no API key. The message goes from whichever WhatsApp is open on that phone, so the screen shows "Send from the gym's WhatsApp: …" as a reminder. Fully automatic sending would need the paid WhatsApp Business API.
   - Messages are edited on **Settings**. `{gym_phone}` puts the gym's number in a message.
 - **Receipt numbers** count up separately in each gym, and never go down, even if a payment is deleted.
@@ -162,6 +167,7 @@ src/
     data.ts                  loads one gym and works out status, dues and the reminder list
     store.ts                 Supabase, or the local JSON file; gymStore() limits every query to one gym
     auth.ts                  sign-in, signed cookie, lockout, paused gyms
+    login-limit.ts           wrong-password limits, per device
     checks.ts subscription.ts login-share.ts
     dates.ts money.ts phone.ts whatsapp.ts status.ts types.ts look.ts
 ```

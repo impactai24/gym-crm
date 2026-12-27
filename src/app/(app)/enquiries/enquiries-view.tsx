@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
 import { Pencil, Phone, Plus, Trash2, Undo2, UserPlus, WhatsApp } from "@/components/icons";
+import { OwnerOnly } from "@/components/owner-only";
 import { Empty, Status } from "@/components/ui";
 import { deleteEnquiryAction, saveEnquiryAction, updateEnquiryAction, type EnquiryInput } from "@/lib/actions";
 import { addDays, fmtDate, fmtShort, istDate } from "@/lib/dates";
@@ -110,9 +111,11 @@ function EnquiryRow({ r: { e, memberId, href }, today, onEdit }: { r: Row; today
             Open member
           </Link>
         )}
-        {e.status !== "open" && (
-          <ConfirmButton className={`${SMALL} text-rose-700`} label={<Trash2 size={13} aria-label={`Delete ${e.name}`} />} question="Delete this enquiry?" onConfirm={() => run(() => deleteEnquiryAction(e.id)).then(() => undefined)} />
-        )}
+        <OwnerOnly>
+          {e.status !== "open" && (
+            <ConfirmButton className={`${SMALL} text-rose-700`} label={<Trash2 size={13} aria-label={`Delete ${e.name}`} />} question="Delete this enquiry?" onConfirm={() => run(() => deleteEnquiryAction(e.id)).then(() => undefined)} />
+          )}
+        </OwnerOnly>
       </div>
       <Problem message={error} />
     </li>
@@ -181,18 +184,20 @@ function EnquiryDialog({ e, today, onClose }: { e: Enquiry | null; today: string
             >
               Not interested
             </button>
-            <ConfirmButton
-              className={`${SMALL} text-rose-700`}
-              label={
-                <>
-                  <Trash2 size={13} /> Delete
-                </>
-              }
-              question="Delete this enquiry?"
-              onConfirm={async () => {
-                if (await run(() => deleteEnquiryAction(e.id))) onClose();
-              }}
-            />
+            <OwnerOnly>
+              <ConfirmButton
+                className={`${SMALL} text-rose-700`}
+                label={
+                  <>
+                    <Trash2 size={13} /> Delete
+                  </>
+                }
+                question="Delete this enquiry?"
+                onConfirm={async () => {
+                  if (await run(() => deleteEnquiryAction(e.id))) onClose();
+                }}
+              />
+            </OwnerOnly>
           </div>
         )}
       </div>

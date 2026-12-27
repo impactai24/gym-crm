@@ -4,7 +4,7 @@ import { promisify } from "util";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getGymRow, getUser } from "./store";
+import { endSession, getGymRow, getUser, isSessionEnded } from "./store";
 import type { Gym, GymUser } from "./types";
 
 /*
@@ -15,6 +15,7 @@ import type { Gym, GymUser } from "./types";
  *
  * The cookie holds who it is, signed with an HMAC so it can't be edited. Every request re-checks the
  * login is still allowed: a reset password, a turned-off login or a suspended gym signs them out at once.
+ * Each sign-in has its own id (s), and signing out ends that id on the server, so a copy of the cookie dies too.
  */
 
 const COOKIE = "gym_session";
@@ -73,9 +74,14 @@ export const checkSuperPassword = (password: string) => authConfigured() && safe
 
 // ---------------- cookie ----------------
 
-type Payload =
-  | { k: "s"; v: string; g: string | null; e: number } // super admin, optionally inside a gym
-  | { k: "o"; u: string; v: number; e: number }; // gym login
+type Payload = { s?: string; e: number } & ( // s is missing on cookies from before sign-out was kept on the server
+  | { k: "s"; v: string; g: string | null } // super admin, optionally inside a gym
+  | { k: "o"; u: string; v: number } // gym login
+);
+const newSessionId = () => randomBytes(16).toString("hex");
+const readCookie = async () => unseal((await cookies()).get(COOKIE)?.value);
+/** An older cookie has no id of its own, so one is worked out from what is in it. */
+const sessionId = (p: Payload) => p.s ?? keyedHash(`session:${JSON.stringify(p)}`);
 
 function seal(p: Payload) {
   const body = Buffer.from(JSON.stringify(p)).toString("base64url");
@@ -106,10 +112,45 @@ async function write(p: Payload) {
 
 const expiry = () => Date.now() + MAX_AGE * 1000;
 
-export const signInSuper = () => write({ k: "s", v: superVersion(), g: null, e: expiry() });
-export const signInUser = (u: GymUser) => write({ k: "o", u: u.id, v: u.session_version, e: expiry() });
+export const signInSuper = () => write({ k: "s", v: superVersion(), g: null, s: newSessionId(), e: expiry() });
+export const signInUser = (u: GymUser) => write({ k: "o", u: u.id, v: u.session_version, s: newSessionId(), e: expiry() });
 export async function signOut() {
+  const p = await readCookie();
   (await cookies()).delete(COOKIE);
+  // A super admin's cookie is written again, with the same id and a later end, each time they open a gym: so end it for the longest it can last.
+  if (p) await endSession(sessionId(p), expiry());
+}
+
+// ---------------- devices that have signed in before ----------------
+
+const DEVICE_COOKIE = "gym_device";
+const DEVICE_AGE = 60 * 60 * 24 * 365;
+/** Hashes for the sign-in limit. The prefix keeps them apart from the session cookie's signature. */
+export const keyedHash = (v: string) => createHmac("sha256", secret()).update(`limit:${v}`).digest("base64url");
+const deviceSig = (body: string) => createHmac("sha256", secret()).update(`device:${body}`).digest("base64url");
+
+/** This browser's id and the logins it has signed in to. It proves nothing else: it never signs anyone in. */
+async function readDevice(): Promise<{ id: string; logins: string[] } | null> {
+  const [body, sig] = ((await cookies()).get(DEVICE_COOKIE)?.value ?? "").split(".");
+  if (!body || !sig || !safeEqual(sig, deviceSig(body))) return null;
+  try {
+    return JSON.parse(Buffer.from(body, "base64url").toString()) as { id: string; logins: string[] };
+  } catch {
+    return null;
+  }
+}
+/** The device id when this browser has signed in to that login before, otherwise null. */
+export async function knownDevice(login: string): Promise<string | null> {
+  const d = await readDevice();
+  return d?.logins.includes(login) ? d.id : null;
+}
+/** Kept after signing out, so the owner's own phone is recognised next time. */
+export async function rememberDevice(login: string) {
+  const d = await readDevice();
+  const body = Buffer.from(
+    JSON.stringify({ id: d?.id ?? randomBytes(16).toString("hex"), logins: [login, ...(d?.logins ?? []).filter((x) => x !== login)].slice(0, 10) }),
+  ).toString("base64url");
+  (await cookies()).set(DEVICE_COOKIE, `${body}.${deviceSig(body)}`, { httpOnly: true, secure: live(), sameSite: "lax", path: "/", maxAge: DEVICE_AGE });
 }
 
 // ---------------- who is signed in ----------------
@@ -118,19 +159,26 @@ export type Session =
   | { kind: "super"; gym: Gym | null } // gym = the gym the super admin has opened, if any
   | { kind: "user"; user: GymUser; gym: Gym };
 
+/** May delete, and change settings and plan prices. The super admin may do so in any gym. */
+export const isOwner = (session: Session) => session.kind === "super" || session.user.role === "owner";
+
 /** Why a gym login was turned away, shown on the sign-in page. */
 export type Blocked = "suspended" | "disabled" | null;
 
 /** Read once per request. */
 export const getSession = cache(async (): Promise<{ session: Session | null; blocked: Blocked }> => {
-  const p = unseal((await cookies()).get(COOKIE)?.value);
+  const p = await readCookie();
   if (!p) return { session: null, blocked: null };
+  // Asked together with the login's own row below, so it adds no waiting.
+  const ended = isSessionEnded(sessionId(p));
+  ended.catch(() => undefined); // awaited below; this only stops a stray warning when we return early
   if (p.k === "s") {
     if (!authConfigured() || p.v !== superVersion()) return { session: null, blocked: null };
-    return { session: { kind: "super", gym: p.g ? await getGymRow(p.g) : null }, blocked: null };
+    const [gym, over] = await Promise.all([p.g ? getGymRow(p.g) : null, ended]);
+    return { session: over ? null : { kind: "super", gym }, blocked: null };
   }
-  const user = await getUser(p.u);
-  if (!user || user.session_version !== p.v) return { session: null, blocked: null };
+  const [user, over] = await Promise.all([getUser(p.u), ended]);
+  if (over || !user || user.session_version !== p.v) return { session: null, blocked: null };
   if (!user.active) return { session: null, blocked: "disabled" };
   const gym = await getGymRow(user.gym_id);
   if (!gym) return { session: null, blocked: null };
@@ -140,7 +188,8 @@ export const getSession = cache(async (): Promise<{ session: Session | null; blo
 
 /** The super admin opens a gym (to set it up or help the owner), or goes back to the gym list. */
 export async function setOpenGym(gymId: string | null) {
-  await write({ k: "s", v: superVersion(), g: gymId, e: expiry() });
+  const p = await readCookie();
+  await write({ k: "s", v: superVersion(), g: gymId, s: p ? sessionId(p) : newSessionId(), e: expiry() });
 }
 
 /** For gym pages: the signed-in gym, or off to the right page. */

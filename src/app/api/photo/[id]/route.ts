@@ -1,13 +1,14 @@
 import { currentGym } from "@/lib/auth";
-import { loadGym } from "@/lib/data";
-import { readPhoto } from "@/lib/store";
+import { gymStore, readPhoto } from "@/lib/store";
+import type { Member } from "@/lib/types";
 
 // Member photos are private: only someone signed in to the member's own gym can see them.
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const gym = await currentGym();
   if (!gym) return new Response("Sign in first", { status: 401 });
   const { id } = await params;
-  const member = (await loadGym(gym.id)).members.find((m) => m.id === id);
+  // Only this one member is read: a page can ask for many photos at once.
+  const member = await gymStore(gym.id).one<Member>("gym_members", id);
   if (!member?.photo_path) return new Response("No photo", { status: 404 });
   const bytes = await readPhoto(member.photo_path);
   if (!bytes) return new Response("No photo", { status: 404 });

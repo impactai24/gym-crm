@@ -5,6 +5,7 @@ import { openGymAction } from "@/lib/admin-actions";
 import { requireSuper } from "@/lib/auth";
 import { fmtDate, fmtDateTime, fmtShort, istDate, todayIST } from "@/lib/dates";
 import { CTA } from "@/lib/look";
+import { hasLockedTries } from "@/lib/login-limit";
 import { inr } from "@/lib/money";
 import { getGymRow, gymStats, listUsers } from "@/lib/store";
 import { subscription } from "@/lib/subscription";
@@ -21,7 +22,7 @@ export default async function AdminGymPage({ params }: { params: Promise<{ id: s
   if (!gym) notFound();
   const st = stats.get(id);
   const sub = subscription(gym.paid_till, today);
-  const now = Date.now();
+  const locked = await Promise.all(users.map((u) => hasLockedTries(u.id)));
 
   return (
     <>
@@ -65,12 +66,13 @@ export default async function AdminGymPage({ params }: { params: Promise<{ id: s
           status: gym.status,
           created: fmtDate(gym.created_at.slice(0, 10)),
         }}
-        logins={users.map((u) => ({
+        logins={users.map((u, i) => ({
           id: u.id,
           name: u.name,
           phone: u.phone,
+          role: u.role,
           active: u.active,
-          locked: Boolean(u.locked_until && Date.parse(u.locked_until) > now),
+          locked: locked[i]!,
           lastLogin: u.last_login_at ? fmtDateTime(u.last_login_at) : null,
         }))}
       />

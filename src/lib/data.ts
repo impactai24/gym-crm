@@ -87,6 +87,8 @@ export interface MemberSummary {
   lastRenewalReminder: Reminder | null;
   lastDuesReminder: Reminder | null;
   lastAbsentReminder: Reminder | null;
+  /** When one of their plans was last moved (days added or cut, a pause, another plan). */
+  lastChangeAt: string | null;
   /** The pause running today, if any. */
   pause: PlanChange | null;
   /** Came today. */
@@ -130,7 +132,12 @@ export function summarize(data: GymData, today: string): MemberSummary[] {
     if (v.day < firstDay) firstDay = v.day;
   }
   const pausesBy = new Map<string, PlanChange[]>();
-  for (const c of data.changes) if (c.kind === "pause") pausesBy.set(c.member_id, [...(pausesBy.get(c.member_id) ?? []), c]);
+  const lastChangeBy = new Map<string, string>();
+  for (const c of data.changes) {
+    if (c.kind === "pause") pausesBy.set(c.member_id, [...(pausesBy.get(c.member_id) ?? []), c]);
+    const last = lastChangeBy.get(c.member_id);
+    if (!last || Date.parse(c.created_at) > Date.parse(last)) lastChangeBy.set(c.member_id, c.created_at);
+  }
 
   return data.members.map((member) => {
     const memberships = (byMember.get(member.id) ?? []).sort(
@@ -167,6 +174,7 @@ export function summarize(data: GymData, today: string): MemberSummary[] {
         (latest && reminders.find((r) => r.membership_id === latest.id && (r.kind === "expiring" || r.kind === "expired"))) || null,
       lastDuesReminder: reminders.find((r) => r.kind === "dues") ?? null,
       lastAbsentReminder: reminders.find((r) => r.kind === "absent" && (!lastVisit || istDate(r.sent_at) >= lastVisit)) ?? null,
+      lastChangeAt: lastChangeBy.get(member.id) ?? null,
       pause,
       cameToday: lastVisit === today,
       lastVisit,
@@ -199,12 +207,25 @@ export const renewalOrder = (s: MemberSummary) => {
   return d >= 0 ? d : 1000 - d;
 };
 
+/**
+ * Has this member already been told about the end date they have now? A reminder about an older end date
+ * does not count: days added, a pause or an edited date means they must be reminded again near the new one.
+ */
+function alreadyReminded(s: MemberSummary, kind: "expiring" | "expired", gym: Gym): boolean {
+  const r = s.lastRenewalReminder;
+  if (!r || !s.latest || r.kind !== kind) return false;
+  if (s.lastChangeAt && Date.parse(s.lastChangeAt) > Date.parse(r.sent_at)) return false;
+  const sentOn = istDate(r.sent_at);
+  // Catches an end date typed in by hand, which leaves no change behind. Home offers "Remind" from EXPIRING_WINDOW days before.
+  return kind === "expired" ? sentOn > s.latest.end_date : sentOn >= addDays(s.latest.end_date, -Math.max(gym.reminder_days, EXPIRING_WINDOW));
+}
+
 /** Members whose reminder should go out today and has not gone yet. */
 export function reminderQueue(summaries: MemberSummary[], gym: Gym, today: string) {
   const renewals = summaries.filter((s) => {
     if (s.status === "left" || !s.latest || s.daysLeft === null) return false;
-    if (s.daysLeft >= 0 && s.daysLeft <= gym.reminder_days) return !s.lastRenewalReminder || s.lastRenewalReminder.kind !== "expiring";
-    if (s.daysLeft < 0 && s.daysLeft >= -EXPIRED_FOLLOW_UP_DAYS) return !s.lastRenewalReminder || s.lastRenewalReminder.kind !== "expired";
+    if (s.daysLeft >= 0 && s.daysLeft <= gym.reminder_days) return !alreadyReminded(s, "expiring", gym);
+    if (s.daysLeft < 0 && s.daysLeft >= -EXPIRED_FOLLOW_UP_DAYS) return !alreadyReminded(s, "expired", gym);
     return false;
   });
   // Dues: once a week at most.

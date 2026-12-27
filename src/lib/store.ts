@@ -17,9 +17,9 @@ import type { Gym, GymUser } from "./types";
  * matches nothing. Only the super admin code uses the gyms / gym_users functions further down.
  */
 
-export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries";
-const GYM_TABLES: GymTable[] = ["gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
-type Table = GymTable | "gyms" | "gym_users";
+export type GymTable = "gym_plans" | "gym_members" | "gym_memberships" | "gym_payments" | "gym_reminders" | "gym_attendance" | "gym_plan_changes" | "gym_expenses" | "gym_enquiries" | "gym_deleted_payments";
+const GYM_TABLES: GymTable[] = ["gym_deleted_payments", "gym_attendance", "gym_plan_changes", "gym_expenses", "gym_enquiries", "gym_reminders", "gym_payments", "gym_memberships", "gym_members", "gym_plans"];
+type Table = GymTable | "gyms" | "gym_users" | "gym_login_tries" | "gym_ended_sessions";
 type Row = { id: string; created_at: string } & Record<string, unknown>;
 type Where = Record<string, string>;
 
@@ -38,9 +38,17 @@ export const storageLabel = () => (supabase() ? "Supabase (online)" : "This comp
 function fail(message: string): never {
   throw new Error(message);
 }
+/** Two phones collected the same fee: the second one is refused. The same check is in schema.sql (gym_payment_within_due). */
+const OVER_DUE = "This is more than what is still due. Someone may have just saved a payment for this plan. Refresh the page and check.";
 /** The database's own wording stays in the server log; the person sees a plain message. */
 function dbError(table: string, e: { code?: string; message: string }): never {
+  // A table or column this version needs is missing.
+  if (["42P01", "42703", "PGRST204", "PGRST205"].includes(e.code ?? "")) {
+    console.error(`[db] ${table}:`, e.code, e.message);
+    fail("The database needs an update: run supabase/schema.sql again in Supabase.");
+  }
   if (e.code === "23505") fail("This already exists.");
+  if (e.message.includes("payment_over_due")) fail(OVER_DUE);
   console.error(`[db] ${table}:`, e.code ?? "", e.message);
   fail("Could not reach the database. Check the internet and try again.");
 }
@@ -53,11 +61,29 @@ const idsOk = (where: Where) => Object.entries(where).every(([k, v]) => (k === "
 const FILE = path.join(process.cwd(), ".data", "gym.json");
 type Local = Partial<Record<Table, Row[]>>;
 
+/** A file from before there were roles: each gym's first login is its owner, as schema.sql does. */
+function withRoles(db: Local): Local {
+  const seen = new Set<unknown>();
+  for (const u of db.gym_users ?? []) {
+    u.role ??= seen.has(u.gym_id) ? "manager" : "owner";
+    seen.add(u.gym_id);
+  }
+  return db;
+}
+
 async function readLocal(): Promise<Local> {
+  let text: string;
   try {
-    return JSON.parse(await fs.readFile(FILE, "utf8")) as Local;
+    text = await fs.readFile(FILE, "utf8");
+  } catch (e) {
+    // No file yet is a fresh start. Anything else must stop here: carrying on as if it were empty would save over it.
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw e;
+  }
+  try {
+    return withRoles(JSON.parse(text) as Local);
   } catch {
-    return {};
+    fail("The data file .data/gym.json is damaged, so nothing was changed. Put back a good copy, or delete it to start again.");
   }
 }
 
@@ -87,12 +113,23 @@ const UNIQUE: Partial<Record<Table, string[][]>> = {
   gym_users: [["phone"]],
   gym_members: [["gym_id", "phone"]],
   gym_payments: [["gym_id", "receipt_no"]],
+  gym_deleted_payments: [["gym_id", "receipt_no"]],
   gym_attendance: [["gym_id", "member_id", "day"]],
+  gym_ended_sessions: [["session"]],
 };
 function checkUnique(rows: Row[], table: Table, row: Row) {
   for (const cols of UNIQUE[table] ?? []) {
     if (rows.some((r) => r.id !== row.id && cols.every((c) => r[c] === row[c]))) fail("This already exists.");
   }
+}
+
+/** Payments on a plan never add up to more than its price: the local twin of the trigger in schema.sql. */
+function checkDue(db: Local, table: Table, row: Row) {
+  if (table !== "gym_payments" || !row.membership_id) return;
+  const ms = (db.gym_memberships ?? []).find((m) => m.id === row.membership_id);
+  if (!ms) return;
+  const paid = (db.gym_payments ?? []).filter((p) => p.membership_id === ms.id).reduce((n, p) => n + Number(p.amount), 0);
+  if (paid + Number(row.amount) > Number(ms.final_price) + Number(ms.admission_fee)) fail(OVER_DUE);
 }
 
 // ---------------- generic, always with a filter ----------------
@@ -138,6 +175,7 @@ async function insertRow<T>(table: Table, row: Record<string, unknown>): Promise
     const db = await readLocal();
     const rows = (db[table] ??= []);
     checkUnique(rows, table, full);
+    checkDue(db, table, full);
     rows.push(full);
     await writeLocal(db);
     return full as T;
@@ -191,7 +229,7 @@ async function deleteRows(table: Table, where: Where): Promise<void> {
  * Adds 1 to a counter and returns the new value. Two requests at the same moment never get the same
  * number: the change only goes through if the counter is still what was read, otherwise it is read again.
  */
-async function bump(table: "gyms" | "gym_users", id: string, column: string): Promise<number> {
+async function bump(table: "gyms", id: string, column: string): Promise<number> {
   if (!UUID_RE.test(id)) fail("Not found.");
   const s = supabase();
   if (s) {
@@ -224,6 +262,7 @@ export function gymStore(gymId: string) {
   const scope = { gym_id: gymId };
   return {
     all: <T>(table: GymTable) => select<T>(table, scope),
+    one: async <T>(table: GymTable, id: string): Promise<T | null> => (await select<T>(table, { id, ...scope }))[0] ?? null,
     /** Only the rows whose date column falls in a period (attendance grows by the day, so it is never read whole). */
     between: <T>(table: GymTable, column: string, from: string, to: string) => select<T>(table, scope, { column, from, to }),
     insert: <T>(table: GymTable, row: Record<string, unknown>) => insertRow<T>(table, { ...row, gym_id: gymId }),
@@ -288,9 +327,48 @@ export const insertUser = (row: Record<string, unknown>) => insertRow<GymUser>("
 export async function updateUser(id: string, patch: Record<string, unknown>): Promise<GymUser> {
   return (await updateRow<GymUser>("gym_users", { id }, patch)) ?? fail("Login not found.");
 }
-export const deleteUser = (id: string) => deleteRows("gym_users", { id });
-/** Counts one sign-in try for a login, before the password is checked. Returns the tries so far. */
-export const countLoginTry = (userId: string) => bump("gym_users", userId, "failed_logins");
+export async function deleteUser(id: string): Promise<void> {
+  await deleteRows("gym_users", { id });
+  await clearLoginTries(id);
+}
+
+export interface LoginTry {
+  id: string;
+  login: string;
+  source: string;
+  known: boolean;
+  created_at: string;
+}
+/** Sign-in tries for a login (a gym_users id, or "super") since a moment. */
+export const loginTries = (login: string, since: string) =>
+  select<LoginTry>("gym_login_tries", { login }, { column: "created_at", from: since, to: new Date(Date.now() + 86_400_000).toISOString() });
+export const addLoginTry = (login: string, source: string, known: boolean) => insertRow<LoginTry>("gym_login_tries", { login, source, known });
+/** Forgets a login's tries: from one device or address, or all of them. */
+export const clearLoginTries = (login: string, source?: string) => deleteRows("gym_login_tries", source ? { login, source } : { login });
+/** Removes rows whose time column is before a moment (ISO text). */
+async function dropBefore(table: "gym_login_tries" | "gym_ended_sessions", column: string, before: string): Promise<void> {
+  const s = supabase();
+  if (s) {
+    const { error } = await s.from(table).delete().lt(column, before);
+    if (error) dbError(table, error);
+    return;
+  }
+  return locked(async () => {
+    const db = await readLocal();
+    db[table] = (db[table] ?? []).filter((r) => (r[column] as string) >= before);
+    await writeLocal(db);
+  });
+}
+/** Tries older than this no longer count for anyone, so they are not kept. */
+export const dropOldLoginTries = (before: string) => dropBefore("gym_login_tries", "created_at", before);
+
+export const isSessionEnded = async (session: string) => (await select("gym_ended_sessions", { session })).length > 0;
+/** Remembers a signed-out session until its cookie would have run out by itself. */
+export async function endSession(session: string, expires: number): Promise<void> {
+  await dropBefore("gym_ended_sessions", "expires_at", new Date().toISOString());
+  if (!(await isSessionEnded(session))) await insertRow("gym_ended_sessions", { session, expires_at: new Date(expires).toISOString() });
+}
+
 /** The gym's next receipt number. */
 export const nextReceiptNo = (gymId: string) => bump("gyms", gymId, "last_receipt_no");
 

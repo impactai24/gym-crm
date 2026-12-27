@@ -6,8 +6,8 @@ import { getSession, hashPassword, isSuper, setOpenGym } from "./auth";
 import { bad, cleanPassword, Invalid, text } from "./checks";
 import { addDays, isIsoDate, planEnd, todayIST } from "./dates";
 import { isValidPhone, normalizePhone } from "./phone";
-import { deleteGym, deleteUser, findUserByPhone, getGymRow, getUser, insertGym, insertUser, listUsers, updateGym, updateUser } from "./store";
-import { GYM_DEFAULTS, type Gym, type GymUser } from "./types";
+import { clearLoginTries, deleteGym, deleteUser, findUserByPhone, getGymRow, getUser, insertGym, insertUser, listUsers, updateGym, updateUser } from "./store";
+import { GYM_DEFAULTS, type Gym, type GymUser, type Role } from "./types";
 import type { Result } from "./actions";
 
 /*
@@ -79,13 +79,14 @@ async function cleanLogin(input: LoginInput) {
   return { name, phone: p, password_hash: await hashPassword(cleanPassword(input.password)) };
 }
 
-const loginRow = (gymId: string, l: Awaited<ReturnType<typeof cleanLogin>>) => ({
+const cleanRole = (v: unknown): Role => (v === "owner" ? "owner" : "manager");
+
+const loginRow = (gymId: string, l: Awaited<ReturnType<typeof cleanLogin>>, role: Role) => ({
   gym_id: gymId,
   ...l,
+  role,
   active: true,
   session_version: 1,
-  failed_logins: 0,
-  locked_until: null,
   last_login_at: null,
 });
 
@@ -98,7 +99,7 @@ export async function createGymAction(gymInput: GymInput, owner: LoginInput): Pr
     const login = await cleanLogin(owner);
     const saved = await insertGym({ ...GYM_DEFAULTS, ...gym });
     try {
-      await insertUser(loginRow(saved.id, login));
+      await insertUser(loginRow(saved.id, login, "owner"));
     } catch (e) {
       // No half-made gym: without its login, take the gym back out.
       await deleteGym(saved.id);
@@ -170,10 +171,10 @@ export async function closeGymAction() {
 
 // ---------------- logins ----------------
 
-export async function addLoginAction(gymId: string, input: LoginInput): Promise<Result> {
+export async function addLoginAction(gymId: string, input: LoginInput & { role: Role }): Promise<Result> {
   return admin(async () => {
     if (!(await getGymRow(gymId))) bad("Gym not found.");
-    await insertUser(loginRow(gymId, await cleanLogin(input)));
+    await insertUser(loginRow(gymId, await cleanLogin(input), cleanRole(input.role)));
     return {};
   });
 }
@@ -186,9 +187,25 @@ export async function resetPasswordAction(userId: string, password: string): Pro
     await updateUser(userId, {
       password_hash: await hashPassword(cleanPassword(password)),
       session_version: user!.session_version + 1,
-      failed_logins: 0,
-      locked_until: null,
     });
+    await clearLoginTries(userId);
+    return {};
+  });
+}
+
+/** Every gym keeps an owner, or nobody there could change its settings. */
+async function otherOwner(user: GymUser) {
+  return (await listUsers(user.gym_id)).some((u) => u.id !== user.id && u.role === "owner");
+}
+
+/** Owner or manager. It counts from that person's next tap. */
+export async function setLoginRoleAction(userId: string, role: Role): Promise<Result> {
+  return admin(async () => {
+    const user = await getUser(userId);
+    if (!user) bad("Login not found.");
+    const next = cleanRole(role);
+    if (next === "manager" && !(await otherOwner(user!))) bad("This is the gym's only owner. Make someone else an owner first.");
+    await updateUser(userId, { role: next });
     return {};
   });
 }
@@ -208,6 +225,7 @@ export async function deleteLoginAction(userId: string): Promise<Result> {
     if (!user) bad("Login not found.");
     const others = (await listUsers(user!.gym_id)).filter((u) => u.id !== userId);
     if (others.length === 0) bad("This is the gym's only login. Add another login first, or turn this one off.");
+    if (user!.role === "owner" && !(await otherOwner(user!))) bad("This is the gym's only owner. Make someone else an owner first.");
     await deleteUser(userId);
     return {};
   });

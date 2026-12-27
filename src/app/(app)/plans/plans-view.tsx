@@ -9,6 +9,7 @@ import type { Plan } from "@/lib/types";
 import { AddDaysToAll } from "@/components/change-plan";
 import { PlanPlate } from "@/components/art";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
+import { OwnerOnly } from "@/components/owner-only";
 import { Empty, Status } from "@/components/ui";
 
 const SUGGESTED: PlanInput[] = [
@@ -24,11 +25,13 @@ export default function PlansView({ plans, usage, running }: { plans: Plan[]; us
 
   return (
     <>
-      <div className="mb-4 flex justify-end">
-        <button type="button" className={CTA} onClick={() => setEditing("new")}>
-          <Plus size={16} /> Add plan
-        </button>
-      </div>
+      <OwnerOnly>
+        <div className="mb-4 flex justify-end">
+          <button type="button" className={CTA} onClick={() => setEditing("new")}>
+            <Plus size={16} /> Add plan
+          </button>
+        </div>
+      </OwnerOnly>
 
       {plans.length === 0 ? (
         <section className={CARD}>
@@ -37,16 +40,18 @@ export default function PlansView({ plans, usage, running }: { plans: Plan[]; us
             title="No plans yet"
             sub="Add the plans you sell, or start with these common ones and change the prices."
             action={
-              <button
-                type="button"
-                disabled={busy}
-                className={PRIMARY}
-                onClick={async () => {
-                  for (const p of SUGGESTED) if (!(await run(() => savePlanAction(null, p)))) break;
-                }}
-              >
-                {busy ? "Adding…" : "Add 1, 3, 6 and 12 month plans"}
-              </button>
+              <OwnerOnly>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={PRIMARY}
+                  onClick={async () => {
+                    for (const p of SUGGESTED) if (!(await run(() => savePlanAction(null, p)))) break;
+                  }}
+                >
+                  {busy ? "Adding…" : "Add 1, 3, 6 and 12 month plans"}
+                </button>
+              </OwnerOnly>
             }
           />
         </section>
@@ -70,17 +75,19 @@ export default function PlansView({ plans, usage, running }: { plans: Plan[]; us
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" className={SMALL} onClick={() => setEditing(p)}>
-                    <Pencil size={13} /> Edit
-                  </button>
-                  <button type="button" className={SMALL} onClick={() => run(() => savePlanAction(p.id, { ...p, active: !p.active }))}>
-                    {p.active ? "Turn off" : "Turn on"}
-                  </button>
-                  {u.sold === 0 && (
-                    <ConfirmButton className={`${SMALL} text-rose-700`} label={<Trash2 size={13} aria-label="Delete plan" />} question="Delete this plan?" onConfirm={() => run(() => deletePlanAction(p.id)).then(() => undefined)} />
-                  )}
-                </div>
+                <OwnerOnly>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button type="button" className={SMALL} onClick={() => setEditing(p)}>
+                      <Pencil size={13} /> Edit
+                    </button>
+                    <button type="button" className={SMALL} onClick={() => run(() => savePlanAction(p.id, { ...p, active: !p.active }))}>
+                      {p.active ? "Turn off" : "Turn on"}
+                    </button>
+                    {u.sold === 0 && (
+                      <ConfirmButton className={`${SMALL} text-rose-700`} label={<Trash2 size={13} aria-label="Delete plan" />} question="Delete this plan?" onConfirm={() => run(() => deletePlanAction(p.id)).then(() => undefined)} />
+                    )}
+                  </div>
+                </OwnerOnly>
               </section>
             );
           })}
