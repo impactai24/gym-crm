@@ -23,7 +23,7 @@ export function ShareLogin({ name, gym, phone, password }: { name: string; gym: 
       <p className="mt-2 text-[14px] text-slate-500">Send it now: the password can&apos;t be shown again. You can always set a new one.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <a href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" className={`${WHATSAPP_BIG} h-11`}>
-          <WhatsApp size={16} /> Send on WhatsApp
+          <WhatsApp size={20} /> Send on WhatsApp
         </a>
         <button
           type="button"

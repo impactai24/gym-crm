@@ -14,7 +14,6 @@ export default function LoginForm({ setupProblem, notice }: { setupProblem: stri
       <div className="page-in w-full max-w-[23rem]">
         <div className={`${CARD} p-6`}>
           <h1 className="font-display text-[32px] font-semibold leading-[1.02] text-ink">Gym Manager</h1>
-          <p className="mt-1.5 text-[15px] text-slate-500">Members, renewals and fees in one place.</p>
           <form action={action} className="mt-6">
           {setupProblem ? (
             <p className="text-sm text-slate-600">

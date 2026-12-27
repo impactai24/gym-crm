@@ -11,7 +11,7 @@ export default async function NewGymPage() {
   const today = todayIST();
   return (
     <>
-      <PageHead back={{ href: "/admin", label: "All gyms" }} title="Add gym" art="gyms" sub="The gym and its owner's login. The owner can sign in as soon as you save." />
+      <PageHead back={{ href: "/admin", label: "All gyms" }} title="Add gym" art="gyms" />
       <NewGymForm
         paidPicks={[1, 3, 6, 12].map((m) => ({ label: m === 12 ? "1 year" : `${m} mo`, date: planEnd(today, m, "month") }))}
       />

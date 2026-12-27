@@ -23,7 +23,7 @@ export function CheckInButton({ memberId, name, day, came, time, big }: { member
           if (!(await run(() => markVisitAction(memberId, day, !on)))) setPressed(null);
         }}
         className={`btn !gap-1.5 font-semibold ${big ? "h-10 w-full px-4 text-[14px] sm:w-auto" : "h-10 min-w-[104px] px-3.5 text-[14px]"} ${
-          on ? "border border-good/30 bg-good-bg text-good" : "btn-primary"
+          on ? "border border-good/30 bg-good-bg text-good" : "btn-soft"
         }`}
       >
         {on && <CheckCircle2 size={16} />}

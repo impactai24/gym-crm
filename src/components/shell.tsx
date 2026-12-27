@@ -3,17 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Barbell, BellRing, CalendarCheck, Chart, PhoneCall, Wallet, IndianRupee, Home, LogOut, MoreHorizontal, Settings, Plates, Plus, UserPlus, Users, X } from "@/components/icons";
+import { ArrowLeft, BellRing, CalendarCheck, Chart, PhoneCall, Wallet, IndianRupee, Home, LogOut, MoreHorizontal, Settings, Plates, Plus, UserPlus, Users, X } from "@/components/icons";
 import { logoutAction } from "@/lib/actions";
 import { closeGymAction } from "@/lib/admin-actions";
-import { SMALL_PRIMARY } from "@/lib/look";
 
 const ALL_NAV = [
   { href: "/", label: "Home", icon: Home, exact: true },
   { href: "/members", label: "Members", icon: Users },
   { href: "/attendance", label: "Attendance", icon: CalendarCheck },
   { href: "/reminders", label: "Reminders", icon: BellRing, badge: true },
-  // On a phone the first four are the tabs and the rest are under More.
   { href: "/payments", label: "Payments", icon: IndianRupee },
   { href: "/reports", label: "Reports", icon: Chart },
   { href: "/enquiries", label: "Enquiries", icon: PhoneCall },
@@ -22,8 +20,10 @@ const ALL_NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-const TABS_ON_PHONE = 4;
-/** One line of the side menu is 40px tall with 4px under it: how far the ink pill slides per line. */
+/** On a phone: two tabs, the + for a new admission, Reminders and More. Everything else is under More. */
+const PHONE_TABS = ["/", "/members", "/reminders"];
+const MORE_AT = 4;
+/** One line of the side menu is 40px tall with 4px under it: how far the pale blue block slides per line. */
 const SIDE_LINE = 44;
 
 function isOn(pathname: string, href: string, exact?: boolean) {
@@ -53,17 +53,21 @@ export default function Shell({
   const pathname = usePathname() ?? "/";
   const [more, setMore] = useState(false);
   const NAV = attendance ? ALL_NAV : ALL_NAV.filter((n) => n.href !== "/attendance");
-  const inMore = NAV.slice(TABS_ON_PHONE).some((n) => isOn(pathname, n.href));
+  const tabs = NAV.filter((n) => PHONE_TABS.includes(n.href));
+  const underMore = NAV.filter((n) => !PHONE_TABS.includes(n.href));
 
   const at = NAV.findIndex((n) => isOn(pathname, n.href, n.exact));
+  // Where the pill sits in the bar: 0 Home, 1 Members, 2 is the +, 3 Reminders, 4 More. None on the admission page.
+  const place = (href: string) => (href === "/reminders" ? 3 : PHONE_TABS.indexOf(href));
+  const tabAt = at < 0 ? -1 : PHONE_TABS.includes(NAV[at]!.href) ? place(NAV[at]!.href) : MORE_AT;
+  const dockItem = (on: boolean) => `relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] tracking-[-0.02em] transition-colors ${on ? "font-semibold text-white" : "font-medium text-slate-600"}`;
 
   return (
     <div className="lg:flex">
       {/* Computer: side menu */}
-      <aside className="no-print sticky top-0 hidden h-[100dvh] w-64 shrink-0 flex-col border-r border-line bg-paper-2/70 lg:flex">
+      <aside className="no-print sticky top-0 hidden h-[100dvh] w-64 shrink-0 flex-col border-r border-line bg-card lg:flex">
         <div className="flex h-[72px] shrink-0 items-center px-5">
           <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="Home">
-            <Barbell size={30} className="text-ink" />
             <span className="min-w-0">
               <span className="block truncate font-display text-[16px] font-semibold leading-tight  text-ink">{gymName}</span>
               <span className="block text-[13px] text-slate-500">Gym Manager</span>
@@ -83,17 +87,17 @@ export default function Shell({
                   key={n.href}
                   href={n.href}
                   aria-current={on ? "page" : undefined}
-                  className={`relative z-10 flex h-10 items-center gap-2.5 rounded-full px-3.5 pt-[0.12em] text-[15px] ${on ? "font-semibold text-paper" : "font-medium text-slate-700 hover:bg-paper-3/70 hover:text-ink"}`}
+                  className={`relative z-10 flex h-10 items-center gap-2.5 rounded-[14px] px-3.5 text-[15px] ${on ? "font-semibold text-ink" : "font-medium text-slate-700 hover:bg-paper-3/70 hover:text-ink"}`}
                 >
                   <n.icon size={17} strokeWidth={1.8} />
                   <span className="flex-1 truncate">{n.label}</span>
-                  {n.badge && reminders > 0 && <span className="mr-1 rounded-full bg-rose-600 px-1.5 text-[12px] font-semibold leading-[18px] text-white">{reminders}</span>}
+                  {n.badge && reminders > 0 && <span className="mr-1 rounded-full bg-amber-200 px-1.5 text-[12px] font-semibold leading-[18px] text-navy">{reminders}</span>}
                 </Link>
               );
             })}
           </div>
           <form action={logoutAction} className="mt-auto pt-3">
-            <button className="flex h-10 w-full items-center gap-2.5 rounded-full px-3.5 pt-[0.12em] text-[15px] font-medium text-slate-600 hover:bg-paper-3/70 hover:text-ink">
+            <button className="flex h-10 w-full items-center gap-2.5 rounded-[14px] px-3.5 text-[15px] font-medium text-slate-600 hover:bg-paper-3/70 hover:text-ink">
               <LogOut size={17} strokeWidth={1.8} />
               Sign out
             </button>
@@ -101,56 +105,51 @@ export default function Shell({
         </nav>
       </aside>
 
-      {/* Phone: top bar */}
-      <header className="no-print sticky top-0 z-30 flex h-[56px] items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 backdrop-blur-xl lg:hidden">
-        <Link href="/" className="flex min-w-0 items-center gap-2" aria-label={`${gymName}, home`}>
-          <Barbell size={26} className="text-ink" />
-          <span className="truncate font-display text-[16px] font-semibold  text-navy">{gymName}</span>
+      {/* Phone: the gym's name, nothing else */}
+      <header className="no-print sticky top-0 z-30 flex h-[52px] items-center justify-center border-b border-line bg-card/95 px-6 backdrop-blur-xl lg:hidden">
+        <Link href="/" className="truncate font-display text-[17px] font-semibold text-ink" aria-label={`${gymName}, home`}>
+          {gymName}
         </Link>
-        {/* Hidden on the admission page itself, where it would lead nowhere. */}
-        {pathname !== "/members/new" && (
-          <Link href="/members/new" className={`${SMALL_PRIMARY} shrink-0`}>
-            <Plus size={15} strokeWidth={2.2} /> Admission
-          </Link>
-        )}
       </header>
 
       <div className="min-w-0 flex-1">
         {adminView && (
           <form action={closeGymAction} className="no-print flex items-center justify-between gap-3 bg-navy px-4 py-2 text-[15px] text-white sm:px-8">
             <span className="min-w-0 truncate">Super admin view of {gymName}</span>
-            <button className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/40 px-3 text-[14px] font-semibold hover:border-white">
+            <button className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[11px] border border-white/40 px-3 text-[14px] font-semibold hover:border-white">
               <ArrowLeft size={16} /> All gyms
             </button>
           </form>
         )}
         {notice && <p className="no-print bg-amber-50 px-4 py-3 text-[15px] text-amber-900 sm:px-8">{notice}</p>}
-        <main className="max-w-[1240px] px-4 pb-28 pt-5 sm:px-8 sm:pt-8 lg:pb-10"><div key={pathname} className="page-in">{children}</div></main>
+        <main className="max-w-[1240px] px-4 pb-32 pt-5 sm:px-8 sm:pt-8 lg:pb-10"><div key={pathname} className="page-in">{children}</div></main>
       </div>
 
-      {/* Phone: bottom tabs */}
-      <nav className="no-print pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur-xl lg:hidden" aria-label="Main">
-        <div className="grid grid-cols-5">
-          {NAV.slice(0, TABS_ON_PHONE).map((n) => {
-            const on = isOn(pathname, n.href, n.exact);
-            return (
-              <Link key={n.href} href={n.href} className={`relative flex h-16 flex-col items-center justify-center gap-0.5 text-[12px] ${on ? "font-semibold text-navy" : "font-medium text-slate-600"}`}>
-                <span className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${on ? "bg-ink text-paper" : ""}`}>
-                  <n.icon size={21} />
-                </span>
-                {n.label}
-                {n.badge && reminders > 0 && (
-                  <span className="absolute right-[calc(50%-20px)] top-1 min-w-[18px] rounded-full bg-rose-600 px-1 py-[3px] text-center text-[12px] font-semibold leading-none text-white">{reminders}</span>
-                )}
-              </Link>
-            );
-          })}
-          <button type="button" onClick={() => setMore(true)} className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[12px] ${inMore ? "font-semibold text-navy" : "font-medium text-slate-600"}`}>
-            <span className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${inMore ? "bg-ink text-paper" : ""}`}>
-              <MoreHorizontal size={21} />
-            </span>
-            More
-          </button>
+      {/* Phone: a floating bar */}
+      <nav className="no-print fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[460px] lg:hidden" aria-label="Main">
+        <div className="dock">
+          <div className="relative col-span-5 grid grid-cols-[1fr_1fr_52px_1fr_1fr]">
+            <span aria-hidden="true" className="dock-slide" style={{ transform: tabAt > 2 ? `translateX(calc(${(tabAt - 1) * 100}% + 52px))` : `translateX(${Math.max(tabAt, 0) * 100}%)`, opacity: tabAt < 0 ? 0 : 1 }} />
+            {tabs.map((n) => {
+              const on = place(n.href) === tabAt;
+              return (
+                <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} style={{ gridColumn: place(n.href) + 1, gridRow: 1 }} className={dockItem(on)}>
+                  <n.icon size={20} />
+                  {n.label}
+                  {n.badge && reminders > 0 && (
+                    <span className="absolute left-[calc(50%+5px)] top-1 min-w-[17px] rounded-full bg-amber-200 px-1 py-[3px] text-center text-[11px] font-bold leading-none text-navy">{reminders}</span>
+                  )}
+                </Link>
+              );
+            })}
+            <Link href="/members/new" aria-label="New admission" style={{ gridColumn: 3, gridRow: 1 }} className="dock-add">
+              <Plus size={22} strokeWidth={2.2} />
+            </Link>
+            <button type="button" onClick={() => setMore(true)} aria-expanded={more} style={{ gridColumn: MORE_AT + 1, gridRow: 1 }} className={dockItem(tabAt === MORE_AT)}>
+              <MoreHorizontal size={20} />
+              More
+            </button>
+          </div>
         </div>
       </nav>
       {more && (
@@ -162,7 +161,7 @@ export default function Shell({
                 <X size={18} />
               </button>
             </div>
-            {NAV.slice(TABS_ON_PHONE).map((n) => (
+            {underMore.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setMore(false)} className="flex h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-slate-700 hover:bg-slate-50">
                 <n.icon size={19} /> {n.label}
               </Link>

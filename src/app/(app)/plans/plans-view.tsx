@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "@/components/icons";
 import { deletePlanAction, savePlanAction, type PlanInput } from "@/lib/actions";
-import { CARD, CTA, FIELD, HINT, LABEL, PRIMARY, SMALL, choice } from "@/lib/look";
+import { CARD, CTA, FIELD, LABEL, PRIMARY, SMALL, choice } from "@/lib/look";
 import { inr } from "@/lib/money";
 import type { Plan } from "@/lib/types";
 import { AddDaysToAll } from "@/components/change-plan";
@@ -11,6 +11,7 @@ import { PlanPlate } from "@/components/art";
 import { ConfirmButton, Dialog, DialogButtons, Problem, useRun } from "@/components/dialog";
 import { OwnerOnly } from "@/components/owner-only";
 import { Empty, Status } from "@/components/ui";
+import { InfoTip } from "@/components/info-tip";
 
 const SUGGESTED: PlanInput[] = [
   { name: "1 Month", duration_value: 1, duration_unit: "month", price: 600, active: true },
@@ -96,14 +97,13 @@ export default function PlansView({ plans, usage, running }: { plans: Plan[]; us
       <Problem message={error} />
       {running > 0 && (
         <div className={`${CARD} mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}>
-          <div>
+          <div className="flex items-center gap-1.5">
             <h2 className="font-display text-[18px] font-semibold leading-tight text-navy">Was the gym closed?</h2>
-            <p className="mt-0.5 text-[15px] text-slate-600">Give every member with a running plan the lost days back.</p>
+            <InfoTip about="Was the gym closed?">Give every member with a running plan the lost days back.</InfoTip>
           </div>
           <AddDaysToAll running={running} />
         </div>
       )}
-      <p className={`${HINT} mt-4`}>Changing a price only affects new admissions and renewals; old receipts keep the price that was charged. A plan that members have used cannot be deleted, only turned off.</p>
 
       {editing && <PlanDialog plan={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </>
@@ -159,7 +159,7 @@ function PlanDialog({ plan, onClose }: { plan: Plan | null; onClose: () => void 
           <input id="p-price" inputMode="numeric" className={FIELD} value={String(v.price)} onChange={(e) => setV({ ...v, price: e.target.value.replace(/[^\d]/g, "") })} placeholder="600" />
         </div>
         <label className="col-span-2 flex items-center gap-2 text-[14px] text-navy">
-          <input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-4 accent-accent" /> On sale (shows in admission and renewal)
+          <input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-4 accent-ink" /> On sale (shows in admission and renewal)
         </label>
       </div>
       <Problem message={error} />

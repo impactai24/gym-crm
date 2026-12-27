@@ -84,7 +84,7 @@ export default function AttendanceView({
       <div className="mb-3 flex flex-col gap-3 md:flex-row">
         <div className="relative flex-1">
           <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} className={`${FIELD} !rounded-full pl-10`} placeholder="Search name or phone to mark" aria-label="Search members" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} className={`${FIELD} pl-10`} placeholder="Search name or phone to mark" aria-label="Search members" />
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className={arrow} aria-label="Day before" onClick={() => go(addDays(day, -1))} disabled={day <= addDays(today, -60)}>
@@ -116,13 +116,13 @@ export default function AttendanceView({
           q ? (
             <Empty art="search" title="Nobody found" sub={`No member matches "${query}".`} />
           ) : rows.length === 0 ? (
-            <Empty art="members" title="No members yet" sub="Add a member first, then mark them here when they come." />
+            <Empty art="members" title="No members yet" />
           ) : show === "came" ? (
-            <Empty art="members" title={isToday ? "Nobody marked yet today" : "Nobody was marked on this day"} sub="Press Mark in when a member comes." />
+            <Empty art="members" title={isToday ? "Nobody marked yet today" : "Nobody was marked on this day"} />
           ) : show === "away" ? (
-            <Empty art="done" title={started ? "Everyone is coming" : "Start marking attendance"} sub={started ? `No member on a running plan has been away ${awayDays} days or more.` : `Mark members in each day. Anyone who then stays away ${awayDays} days shows here.`} />
+            <Empty art="done" title={started ? "Everyone is coming" : "Start marking attendance"} sub={started ? undefined : `Anyone away ${awayDays} days or more shows here.`} />
           ) : (
-            <Empty art="done" title="Everyone has come" sub="No member with a running plan is left to mark." />
+            <Empty art="done" title="Everyone has come" />
           )
         ) : (
           <ul>
@@ -153,7 +153,7 @@ export default function AttendanceView({
                 {show === "away" && !q && r.awayHref && (
                   <div className="flex items-center gap-2 pl-[52px]">
                     <WhatsAppButton href={r.awayHref} memberId={r.member.id} membershipId={null} kind="absent" label="Message" sentLabel="Sent" />
-                    <a href={`tel:+91${r.member.phone}`} className="text-[14px] font-semibold text-accent hover:underline [@media(pointer:coarse)]:py-2">
+                    <a href={`tel:+91${r.member.phone}`} className="text-[14px] font-semibold text-ink hover:underline [@media(pointer:coarse)]:py-2">
                       Call {fmtPhone(r.member.phone)}
                     </a>
                     {r.messagedOn && <span className={`${ROW_NOTE} sm:!order-last sm:!ml-auto`}>Sent {fmtShort(r.messagedOn)}</span>}

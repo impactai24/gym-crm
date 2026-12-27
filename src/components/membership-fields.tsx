@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Minus, Plus } from "@/components/icons";
-import { FIELD, HINT, LABEL, choice } from "@/lib/look";
+import { FIELD, LABEL, choice } from "@/lib/look";
 import { planEnd, fmtDate } from "@/lib/dates";
 import { discountPercent, inr, toRupees } from "@/lib/money";
 import { PAY_MODES, type PayMode, type Plan } from "@/lib/types";
 import { PlanPlate } from "./art";
 import type { MembershipInput, PaymentInput } from "@/lib/actions";
+import { InfoTip } from "@/components/info-tip";
 
 /*
  * The plan + price + payment part of the admission form and the renew dialog.
@@ -127,13 +128,13 @@ export function MembershipFields({
                 role="radio"
                 aria-checked={on}
                 onClick={() => set({ plan_id: p.id, quantity: 1 })}
-                className={`flex min-w-0 flex-col items-center rounded-2xl border px-1 pb-2 pt-2 text-center transition-colors sm:w-[96px] ${on ? "border-accent bg-card shadow-[0_0_0_1px_#0f172a]" : "border-transparent hover:bg-paper"}`}
+                className={`flex min-w-0 flex-col items-center rounded-2xl border px-1 pb-2 pt-2 text-center transition-colors sm:w-[96px] ${on ? "border-ink bg-accent-tint shadow-[0_0_0_1px_#003783]" : "border-transparent hover:bg-paper"}`}
               >
                 <span className="relative">
                   <PlanPlate value={p.duration_value} unit={p.duration_unit} className="size-[60px]" />
                   {on && (
                     <svg viewBox="0 0 20 20" className="absolute -right-1 -top-1 size-5" aria-hidden="true">
-                      <circle cx="10" cy="10" r="9" fill="#26221d" stroke="#fff" strokeWidth="2" />
+                      <circle cx="10" cy="10" r="9" fill="#003783" stroke="#fff" strokeWidth="2" />
                       <path d="m6 10.2 2.8 2.8 5-5.6" fill="none" stroke="#fff" strokeWidth="2" />
                     </svg>
                   )}
@@ -173,12 +174,11 @@ export function MembershipFields({
           <input id="ms-start" type="date" className={FIELD} value={form.start_date} onChange={(e) => e.target.value && set({ start_date: e.target.value })} />
         </div>
         <div>
-          <label htmlFor="ms-end" className={LABEL}>
+          <div className="flex items-center gap-1"><label htmlFor="ms-end" className={LABEL}>
             Valid till
-          </label>
+          </label><InfoTip about="Valid till" className="mb-1.5">Filled from the plan. Change it if you are giving extra days.</InfoTip></div>
           <input id="ms-end" type="date" className={FIELD} value={form.end_date} min={form.start_date} onChange={(e) => e.target.value && set({ end_date: e.target.value })} />
         </div>
-        <p className={`${HINT} col-span-2 -mt-1`}>Filled from the plan. Change it if you are giving extra days.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">

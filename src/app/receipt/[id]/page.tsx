@@ -46,7 +46,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
             <CheckCircle2 size={18} /> {done === "renewed" ? `Renewed, valid till ${fmtDate(ms?.end_date)}` : "Payment saved"}. Send the receipt below.
           </p>
         )}
-        <article className="drop-shadow-[0_8px_16px_rgb(15_23_42/0.10)]">
+        <article className="drop-shadow-[0_8px_16px_rgb(0_31_77/0.10)]">
           <div className="overflow-hidden rounded-t-2xl bg-card">
           <header className="border-b border-line px-6 py-5 text-navy">
             <h1 className="font-display text-[21px] font-semibold ">{gym.name}</h1>

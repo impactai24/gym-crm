@@ -2,10 +2,10 @@ import { diffDays } from "@/lib/dates";
 
 /*
  * Drawings made from gym equipment, in thin lines only. A shape is filled with white just to hide the
- * line behind it. Ink for the shape, clay for the small lines, as on Presence Badhao.
+ * line behind it. Ink for the shape, light blue for the small lines.
  */
-const LINE = "#26221d";
-const SOFT = "#b0694a";
+const LINE = "#003783";
+const SOFT = "#5aa9ff";
 
 /** The pen every drawing uses. */
 const pen = { fill: "none", stroke: LINE, strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -19,7 +19,7 @@ export function PlanBar({ start, end, today, colour }: { start: string; end: str
   return (
     <div className="max-w-[560px]">
       <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-        <div className={`h-full rounded-full ${colour === "green" ? "bg-accent" : colour === "yellow" ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: `${(day / days) * 100}%` }} />
+        <div className={`h-full rounded-full ${colour === "green" ? "bg-ink" : colour === "yellow" ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: `${(day / days) * 100}%` }} />
       </div>
       <p className="mt-2 text-[14px] text-slate-500">
         Day {day} of {days}
@@ -36,15 +36,15 @@ const monthsOf = (value: number, unit: "day" | "month") => (unit === "day" ? val
 export function PlanPlate({ value, unit, off, className = "size-[84px]" }: { value: number; unit: "day" | "month"; off?: boolean; className?: string }) {
   const months = monthsOf(value, unit);
   const r = months >= 12 ? 48 : months >= 6 ? 45 : months >= 3 ? 42 : months >= 1 ? 39 : 36;
-  const ink = off ? SOFT : LINE;
+  const ink = off ? "#58677f" : LINE;
   return (
     <svg viewBox="0 0 100 100" className={`shrink-0 ${className}`} aria-hidden="true">
-      <circle cx="50" cy="50" r={r} {...pen} fill="#fbf8f1" stroke={ink} strokeWidth={2} />
-      <circle cx="50" cy="50" r={r - 5} {...pen} stroke="#d5c9b4" strokeWidth={1.25} />
+      <circle cx="50" cy="50" r={r} {...pen} fill="#ffffff" stroke={ink} strokeWidth={2} />
+      <circle cx="50" cy="50" r={r - 5} {...pen} stroke="#dfe7f5" strokeWidth={1.25} />
       <text x="50" y="54" textAnchor="middle" fontSize="29" fontWeight="600" fill={ink} className="font-display">
         {value}
       </text>
-      <text x="50" y="70" textAnchor="middle" fontSize="12.5" fontWeight="500" fill={off ? SOFT : "#5a5247"}>
+      <text x="50" y="70" textAnchor="middle" fontSize="12.5" fontWeight="500" fill={off ? "#58677f" : "#435069"}>
         {unit === "day" ? (value === 1 ? "day" : "days") : value === 1 ? "month" : "months"}
       </text>
     </svg>
@@ -53,12 +53,12 @@ export function PlanPlate({ value, unit, off, className = "size-[84px]" }: { val
 
 // ---------------- Scenes ----------------
 
-const SidePlate = ({ x, h, w = 9, cy }: { x: number; h: number; w?: number; cy: number }) => <rect x={x} y={cy - h / 2} width={w} height={h} rx="3" fill="#fbf8f1" />;
+const SidePlate = ({ x, h, w = 9, cy }: { x: number; h: number; w?: number; cy: number }) => <rect x={x} y={cy - h / 2} width={w} height={h} rx="3" fill="#ffffff" />;
 
 const Kettlebell = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <path d="M-12 -29 L-9 -44 Q-7 -51 0 -51 Q7 -51 9 -44 L12 -29M-6 -32 L-4.5 -42 Q-4 -45 0 -45 Q4 -45 4.5 -42 L6 -32" />
-    <path d="M-12 0 C-23 -7 -22 -34 0 -34 C22 -34 23 -7 12 0 Z" fill="#fbf8f1" />
+    <path d="M-12 0 C-23 -7 -22 -34 0 -34 C22 -34 23 -7 12 0 Z" fill="#ffffff" />
     <circle cx="0" cy="-16" r="7" />
   </g>
 );
@@ -66,10 +66,10 @@ const Kettlebell = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
 const Dumbbell = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
     <path d="M15 -13H37M15 -8H37" />
-    <rect x="0" y="-18" width="6" height="15" rx="2" fill="#fbf8f1" />
-    <rect x="6" y="-21" width="9" height="21" rx="2.5" fill="#fbf8f1" />
-    <rect x="37" y="-21" width="9" height="21" rx="2.5" fill="#fbf8f1" />
-    <rect x="46" y="-18" width="6" height="15" rx="2" fill="#fbf8f1" />
+    <rect x="0" y="-18" width="6" height="15" rx="2" fill="#ffffff" />
+    <rect x="6" y="-21" width="9" height="21" rx="2.5" fill="#ffffff" />
+    <rect x="37" y="-21" width="9" height="21" rx="2.5" fill="#ffffff" />
+    <rect x="46" y="-18" width="6" height="15" rx="2" fill="#ffffff" />
   </g>
 );
 
@@ -82,11 +82,11 @@ export function RackScene({ className = "" }: { className?: string }) {
         <path d="M6 216H394" />
         <path d="M24 224H120M150 224H214M262 224H372" stroke={SOFT} />
         {/* rack */}
-        <rect x="112" y="24" width="176" height="9" rx="2" fill="#fbf8f1" />
+        <rect x="112" y="24" width="176" height="9" rx="2" fill="#ffffff" />
         {[112, 278].map((x) => (
           <g key={x}>
-            <rect x={x} y="24" width="10" height="186" fill="#fbf8f1" />
-            <rect x={x - 16} y="208" width="42" height="8" rx="2" fill="#fbf8f1" />
+            <rect x={x} y="24" width="10" height="186" fill="#ffffff" />
+            <rect x={x - 16} y="208" width="42" height="8" rx="2" fill="#ffffff" />
             {[46, 62, 124, 140, 156, 172, 188].map((y) => (
               <circle key={y} cx={x + 5} cy={y} r="1.6" stroke={SOFT} />
             ))}
@@ -94,10 +94,10 @@ export function RackScene({ className = "" }: { className?: string }) {
         ))}
         {/* bench */}
         <path d="M168 177v39M174 177v39M226 177v39M232 177v39" />
-        <rect x="156" y="164" width="88" height="13" rx="5" fill="#fbf8f1" />
+        <rect x="156" y="164" width="88" height="13" rx="5" fill="#ffffff" />
         <path d="M160 216h22M218 216h22" />
         {/* bar on its hooks */}
-        <rect x="34" y={cy - 3} width="332" height="6" rx="2" fill="#fbf8f1" />
+        <rect x="34" y={cy - 3} width="332" height="6" rx="2" fill="#ffffff" />
         <path d="M106 84v18h20M294 84v18h-20" />
         <path d="M176 89v6M182 89v6M188 89v6M212 89v6M218 89v6M224 89v6" stroke={SOFT} />
         <SidePlate x={84} h={104} w={12} cy={cy} />
@@ -124,16 +124,16 @@ const SCENES: Record<SceneName, React.ReactNode> = {
   members: (
     <>
       <path d="M49 100V26h6v74M125 100V26h6v74M40 100h24M116 100h24" />
-      <rect x="12" y="45" width="156" height="6" rx="2" fill="#fbf8f1" />
+      <rect x="12" y="45" width="156" height="6" rx="2" fill="#ffffff" />
       <path d="M46 42v13h14M134 42v13h-14" />
-      <rect x="27" y="38" width="6" height="20" rx="2" fill="#fbf8f1" />
-      <rect x="147" y="38" width="6" height="20" rx="2" fill="#fbf8f1" />
+      <rect x="27" y="38" width="6" height="20" rx="2" fill="#ffffff" />
+      <rect x="147" y="38" width="6" height="20" rx="2" fill="#ffffff" />
     </>
   ),
   // Bar down, work finished.
   done: (
     <>
-      <rect x="10" y="67" width="160" height="6" rx="2" fill="#fbf8f1" />
+      <rect x="10" y="67" width="160" height="6" rx="2" fill="#ffffff" />
       <SidePlate x={42} h={60} w={12} cy={70} />
       <SidePlate x={31} h={44} w={9} cy={70} />
       <SidePlate x={126} h={60} w={12} cy={70} />
@@ -144,12 +144,12 @@ const SCENES: Record<SceneName, React.ReactNode> = {
   ),
   money: (
     <>
-      <path d="M58 14h56v86l-9.3-7-9.4 7-9.3-7-9.3 7-9.4-7-9.3 7z" fill="#fbf8f1" />
+      <path d="M58 14h56v86l-9.3-7-9.4 7-9.3-7-9.3 7-9.4-7-9.3 7z" fill="#ffffff" />
       <path d="M76 30h22M76 38h22M76 30h8a8 8 0 0 1 0 16h-8l15 13" />
       <path d="M72 72h28M72 80h18" stroke={SOFT} />
       <path d="M121 84v10c0 3 7 5.5 15 5.5s15-2.5 15-5.5V84" />
       <path d="M121 89c0 3 7 5.5 15 5.5s15-2.5 15-5.5" />
-      <ellipse cx="136" cy="84" rx="15" ry="5" fill="#fbf8f1" />
+      <ellipse cx="136" cy="84" rx="15" ry="5" fill="#ffffff" />
     </>
   ),
   search: (
@@ -157,14 +157,14 @@ const SCENES: Record<SceneName, React.ReactNode> = {
       <circle cx="62" cy="68" r="32" />
       <circle cx="62" cy="68" r="26" stroke={SOFT} />
       <circle cx="62" cy="68" r="6" />
-      <circle cx="107" cy="46" r="23" fill="#fbf8f1" />
+      <circle cx="107" cy="46" r="23" fill="#ffffff" />
       <circle cx="107" cy="46" r="18" stroke={SOFT} />
       <path d="m122 64 20 21a4 4 0 0 0 6-5l-20-21" />
     </>
   ),
   messages: (
     <>
-      <path d="M44 20h68a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H62L46 80V66h-2a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8z" fill="#fbf8f1" />
+      <path d="M44 20h68a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H62L46 80V66h-2a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8z" fill="#ffffff" />
       <path d="M50 37h56M50 49h34" stroke={SOFT} />
       <Kettlebell x={138} y={100} s={0.85} />
     </>
@@ -178,14 +178,14 @@ const SCENES: Record<SceneName, React.ReactNode> = {
       <circle cx="110" cy="70" r="22" />
       <circle cx="110" cy="70" r="17" stroke={SOFT} />
       <circle cx="110" cy="70" r="5" />
-      <circle cx="147" cy="77" r="15" fill="#fbf8f1" />
+      <circle cx="147" cy="77" r="15" fill="#ffffff" />
       <circle cx="147" cy="77" r="4" />
     </>
   ),
   gyms: (
     <>
       <path d="M36 46h108v54H36z" />
-      <path d="M32 24h116l8 16a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6z" fill="#fbf8f1" />
+      <path d="M32 24h116l8 16a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6z" fill="#ffffff" />
       <path d="M62 24l-4 22M90 24v22M118 24l4 22" stroke={SOFT} />
       <rect x="50" y="60" width="36" height="24" rx="2" />
       <path d="M102 100V60h26v40M122 81v3" />
@@ -194,8 +194,8 @@ const SCENES: Record<SceneName, React.ReactNode> = {
   // The day's sheet with its ticks, and a kettlebell.
   attendance: (
     <>
-      <rect x="44" y="18" width="62" height="82" rx="6" fill="#fbf8f1" />
-      <rect x="62" y="11" width="26" height="13" rx="4" fill="#fbf8f1" />
+      <rect x="44" y="18" width="62" height="82" rx="6" fill="#ffffff" />
+      <rect x="62" y="11" width="26" height="13" rx="4" fill="#ffffff" />
       <path d="m54 40 4 4 7-8M54 58l4 4 7-8M54 76l4 4 7-8" />
       <path d="M73 41h23M73 59h23M73 77h23" stroke={SOFT} />
       <Kettlebell x={136} y={100} s={0.85} />
@@ -209,23 +209,23 @@ const SCENES: Record<SceneName, React.ReactNode> = {
         [68, 4],
         [108, 6],
       ].map(([x, n]) =>
-        Array.from({ length: n! }, (_, i) => <rect key={`${x}-${i}`} x={x} y={88 - i * 12.5} width="34" height="12.5" rx="4" fill="#fbf8f1" />),
+        Array.from({ length: n! }, (_, i) => <rect key={`${x}-${i}`} x={x} y={88 - i * 12.5} width="34" height="12.5" rx="4" fill="#ffffff" />),
       )}
       <path d="M30 58 66 34l18 8 40-32M112 9l12 1-1 12" />
     </>
   ),
   enquiries: (
     <>
-      <path d="M42 34h13l7 18-10 8a42 42 0 0 0 20 20l8-10 18 7v13a7 7 0 0 1-7 7C61 97 35 71 35 41a7 7 0 0 1 7-7z" fill="#fbf8f1" />
-      <path d="M92 12h48a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8h-28L98 64V52h-6a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z" fill="#fbf8f1" />
+      <path d="M42 34h13l7 18-10 8a42 42 0 0 0 20 20l8-10 18 7v13a7 7 0 0 1-7 7C61 97 35 71 35 41a7 7 0 0 1 7-7z" fill="#ffffff" />
+      <path d="M92 12h48a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8h-28L98 64V52h-6a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z" fill="#ffffff" />
       <path d="M98 27h36M98 38h22" stroke={SOFT} />
     </>
   ),
   expenses: (
     <>
       <path d="M36 38 102 16a5 5 0 0 1 7 5v17" />
-      <rect x="30" y="38" width="96" height="62" rx="8" fill="#fbf8f1" />
-      <path d="M126 58h-20a11 11 0 0 0 0 22h20" fill="#fbf8f1" />
+      <rect x="30" y="38" width="96" height="62" rx="8" fill="#ffffff" />
+      <path d="M126 58h-20a11 11 0 0 0 0 22h20" fill="#ffffff" />
       <circle cx="107" cy="69" r="3" />
       <path d="M40 50h46M40 90h46" stroke={SOFT} />
       <Dumbbell x={124} y={103} />
@@ -245,17 +245,17 @@ const SCENES: Record<SceneName, React.ReactNode> = {
   // A new member's card.
   admission: (
     <>
-      <rect x="30" y="22" width="96" height="68" rx="8" fill="#fbf8f1" />
+      <rect x="30" y="22" width="96" height="68" rx="8" fill="#ffffff" />
       <circle cx="56" cy="46" r="9" />
       <path d="M40 76c0-11 6-16 16-16s16 5 16 16" />
       <path d="M84 42h30M84 54h30M84 66h18" stroke={SOFT} />
-      <circle cx="132" cy="82" r="17" fill="#fbf8f1" />
+      <circle cx="132" cy="82" r="17" fill="#ffffff" />
       <path d="M132 74v16M124 82h16" />
     </>
   ),
   reminders: (
     <>
-      <path d="M58 82V52a28 28 0 0 1 56 0v30l9 9H49z" fill="#fbf8f1" />
+      <path d="M58 82V52a28 28 0 0 1 56 0v30l9 9H49z" fill="#ffffff" />
       <path d="M77 91a9 9 0 0 0 18 0M86 24v-7M40 42c1-9 5-16 12-22M132 42c-1-9-5-16-12-22" />
       <path d="M68 78V53a18 18 0 0 1 9-15" stroke={SOFT} />
     </>
@@ -264,7 +264,7 @@ const SCENES: Record<SceneName, React.ReactNode> = {
   lost: (
     <>
       <g transform="rotate(-17 60 70)">
-        <rect x="2" y="67" width="122" height="6" rx="2" fill="#fbf8f1" />
+        <rect x="2" y="67" width="122" height="6" rx="2" fill="#ffffff" />
         <SidePlate x={22} h={56} w={12} cy={70} />
         <SidePlate x={12} h={40} w={9} cy={70} />
       </g>
@@ -291,7 +291,7 @@ export function Scene({ name, className = "w-36" }: { name: SceneName; className
 export function TornEdge() {
   return (
     <svg viewBox="0 0 448 10" preserveAspectRatio="none" className="block h-2.5 w-full" aria-hidden="true">
-      <path d={`M0 0H448V2${Array.from({ length: 28 }, (_, i) => `L${448 - i * 16 - 8} 10L${448 - (i + 1) * 16} 2`).join("")}Z`} fill="#fbf8f1" />
+      <path d={`M0 0H448V2${Array.from({ length: 28 }, (_, i) => `L${448 - i * 16 - 8} 10L${448 - (i + 1) * 16} 2`).join("")}Z`} fill="#ffffff" />
     </svg>
   );
 }

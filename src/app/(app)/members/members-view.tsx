@@ -90,7 +90,7 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} className={`${FIELD} !rounded-full pl-10`} placeholder="Search name or phone" aria-label="Search members" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} className={`${FIELD} pl-10`} placeholder="Search name or phone" aria-label="Search members" />
         </div>
         <div className="flex gap-2">
           <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} className={`${FIELD} !w-auto flex-1 !rounded-full sm:flex-none`} aria-label="Sort">
@@ -150,14 +150,14 @@ export default function MembersView({ rows, plans, today, initialQuery, initialS
                       {r.member.name}
                     </Link>
                     <a href={`tel:+91${r.member.phone}`} className="text-[14px] text-slate-500 hover:text-accent-dim">
-                      {fmtPhone(r.member.phone)}
+                      <span className="whitespace-nowrap">{fmtPhone(r.member.phone)}</span>
                     </a>
                   </div>
                 </div>
                 {/* Phone: status sits beside the name. Computer: it is the third column. */}
                 <div className="shrink-0 text-right md:order-3 md:text-left">
                   <Status tone={STATUS_TONE[r.status]}>{statusText(r.status, r.daysLeft)}</Status>
-                  {r.pausedTill && r.status !== "left" && <div className="text-[14px] font-semibold text-accent">Paused till {fmtDate(r.pausedTill)}</div>}
+                  {r.pausedTill && r.status !== "left" && <div className="text-[14px] font-semibold text-ink">Paused till {fmtDate(r.pausedTill)}</div>}
                   {r.away !== null && <div className="text-[14px] font-semibold text-rose-700">{r.away} days away</div>}
                   {r.plan && <div className="mt-1 text-[14px] text-slate-500">till {fmtDate(r.plan.end_date)}</div>}
                   {r.due > 0 && <div className="mt-0.5 hidden text-[14px] font-semibold text-amber-700 md:block">{inr(r.due)} due</div>}

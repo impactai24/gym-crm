@@ -104,7 +104,7 @@ export default function MemberView({
                   <Phone size={13} /> {fmtPhone(m.phone)}
                 </a>
                 <a href={`https://wa.me/91${m.phone}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-slate-700 hover:underline">
-                  <WhatsApp size={13} /> Chat
+                  <WhatsApp size={16} /> Chat
                 </a>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -244,7 +244,7 @@ export default function MemberView({
             {reminders.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5 text-[14px] last:border-b-0">
                 <span className="flex items-center gap-2 text-slate-700">
-                  <WhatsApp size={14} className="text-slate-700" /> {REMINDER_LABEL[r.kind]}
+                  <WhatsApp size={16} className="text-slate-700" /> {REMINDER_LABEL[r.kind]}
                 </span>
                 <span className="text-[14px] text-slate-500">{fmtDateTime(r.sent_at)}</span>
               </li>

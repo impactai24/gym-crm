@@ -79,7 +79,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHead title="Reports" art="reports" sub={rangeLabel(r)} />
+      <PageHead title="Reports" art="reports" sub={rangeLabel(r)} info={<>A plan counts as ended from the day after its last day{r.to >= today ? `, so this covers plans that ended up to ${fmtDate(addDays(today, -1))}` : ""}.</>} />
       <RangeTabs path="/reports" r={r} today={today} />
 
       <Figures cols="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
@@ -95,14 +95,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Panel title="Last 6 months">
           <div className="px-4 pt-4 sm:px-5">
             <div className="flex gap-4 text-[14px] text-slate-700">
-              <Key colour="#8a4526">Collected</Key>
-              <Key colour="#d8bb84">Spent</Key>
+              <Key colour="#003783">Collected</Key>
+              <Key colour="#5aa9ff">Spent</Key>
             </div>
             <div className="mt-3 grid h-40 grid-cols-6 items-end gap-2 border-b border-line" aria-hidden="true">
               {byMonth.map((m) => (
                 <div key={m.name} className="flex h-full items-end justify-center gap-[2px] rounded-t-lg hover:bg-paper" title={`${m.name}: collected ${inr(m.got)}, spent ${inr(m.out)}`}>
-                  <span className="w-1/3 max-w-6 rounded-t bg-[#8a4526]" style={{ height: `${(m.got / top) * 100}%` }} />
-                  <span className="w-1/3 max-w-6 rounded-t bg-[#d8bb84]" style={{ height: `${(m.out / top) * 100}%` }} />
+                  <span className="w-1/3 max-w-6 rounded-t bg-[#003783]" style={{ height: `${(m.got / top) * 100}%` }} />
+                  <span className="w-1/3 max-w-6 rounded-t bg-[#5aa9ff]" style={{ height: `${(m.out / top) * 100}%` }} />
                 </div>
               ))}
             </div>
@@ -152,7 +152,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           )}
           {costs.length > 0 && (
             <Panel title="Where money was spent">
-              <Bars colour="#d8bb84" rows={costs.map(([label, value]) => ({ label, value, text: inr(value) }))} />
+              <Bars colour="#5aa9ff" rows={costs.map(([label, value]) => ({ label, value, text: inr(value) }))} />
             </Panel>
           )}
         </div>
@@ -232,7 +232,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           ))}
         </div>
       </Panel>
-      <p className="mt-3 text-[14px] text-slate-600">A plan counts as ended from the day after its last day{r.to >= today ? `, so this covers plans that ended up to ${fmtDate(addDays(today, -1))}` : ""}.</p>
     </>
   );
 }
@@ -252,7 +251,7 @@ function Key({ colour, children }: { colour: string; children: string }) {
   );
 }
 
-function Bars({ rows, colour = "#8a4526" }: { rows: { label: string; value: number; text: string; sub?: string }[]; colour?: string }) {
+function Bars({ rows, colour = "#003783" }: { rows: { label: string; value: number; text: string; sub?: string }[]; colour?: string }) {
   const top = Math.max(1, ...rows.map((x) => x.value));
   return (
     <ul className="grid gap-3 px-4 py-4 sm:px-5">

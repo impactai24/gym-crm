@@ -17,7 +17,7 @@ import {
   type LoginInput,
 } from "@/lib/admin-actions";
 import { fmtDate } from "@/lib/dates";
-import { CARD, DANGER, HINT, SECTION, FIELD, LABEL, PRIMARY, SECONDARY, SMALL, WHATSAPP_BIG, choice } from "@/lib/look";
+import { CARD, DANGER, SECTION, FIELD, LABEL, PRIMARY, SECONDARY, SMALL, WHATSAPP_BIG, choice } from "@/lib/look";
 import { makePassword } from "@/lib/login-share";
 import { fmtPhone, normalizePhone } from "@/lib/phone";
 import { subscription } from "@/lib/subscription";
@@ -28,6 +28,7 @@ import { Status } from "@/components/ui";
 import { GymFields } from "../../gym-fields";
 import { PasswordField } from "../../password-field";
 import { ShareLogin } from "../../share-login";
+import { InfoTip } from "@/components/info-tip";
 
 type GymLite = GymInput & { id: string; status: "active" | "suspended"; created: string };
 type Login = { id: string; name: string; phone: string; role: Role; active: boolean; locked: boolean; lastLogin: string | null };
@@ -49,12 +50,11 @@ function Subscription({ gym, today }: { gym: GymLite; today: string }) {
   const sub = subscription(gym.paid_till || null, today);
   return (
     <section className={`${CARD} p-4 sm:p-5`}>
-      <p className={SECTION}>Subscription</p>
+      <div className="flex items-center gap-1.5"><p className={SECTION}>Subscription</p><InfoTip about="Subscription">When the gym pays you, add the months here. It counts on from the current end date.</InfoTip></div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="font-display text-[21px] font-semibold text-navy">{gym.paid_till ? fmtDate(gym.paid_till) : "No end date"}</span>
         {gym.paid_till && <Status tone={sub.tone}>{sub.due ? sub.label : "Paid"}</Status>}
       </div>
-      <p className="mt-1 text-[14px] text-slate-500">When the gym pays you, add the months here. It counts on from the current end date.</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {[1, 3, 6, 12].map((m) => (
           <button key={m} type="button" disabled={busy} className={`${SECONDARY} h-11 px-0`} onClick={() => run(() => extendGymAction(gym.id, m))}>
@@ -99,7 +99,7 @@ function Details({ gym }: { gym: GymLite }) {
             <Phone size={15} /> Call gym
           </a>
           <a href={waLink(gym.whatsapp_phone, "")} target="_blank" rel="noopener noreferrer" className={`${WHATSAPP_BIG} h-11`}>
-            <WhatsApp size={15} /> WhatsApp
+            <WhatsApp size={20} /> WhatsApp
           </a>
         </div>
       )}
@@ -143,12 +143,11 @@ function Logins({ gym, logins }: { gym: GymLite; logins: Login[] }) {
   return (
     <section className={`${CARD} p-4 sm:p-5 lg:col-span-2`}>
       <div className="flex items-center justify-between gap-2">
-        <p className={SECTION}>Logins <span className="ml-1 font-medium text-slate-500">{logins.length}</span></p>
+        <div className="flex items-center gap-1.5"><p className={SECTION}>Logins <span className="ml-1 font-medium text-slate-500">{logins.length}</span></p><InfoTip about="Logins">They sign in with their mobile number and see only this gym. A manager can&apos;t delete anything, or change settings and plan prices.</InfoTip></div>
         <button type="button" className={SMALL} onClick={() => setAdding(true)}>
           <Plus size={13} /> Add login
         </button>
       </div>
-      <p className="mt-1 text-[14px] text-slate-500">People who sign in to this gym with their mobile number. Each sees only this gym. A manager can&apos;t delete anything, or change settings and plan prices.</p>
       <ul className="mt-3 divide-y divide-line">
         {logins.map((l) => (
           <li key={l.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -231,7 +230,7 @@ function AddLogin({ gym, onClose }: { gym: GymLite; onClose: () => void }) {
             <input id="l-phone" type="tel" inputMode="numeric" className={FIELD} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} autoComplete="off" />
           </div>
           <div>
-            <span className={LABEL}>They are</span>
+            <div className="flex items-center gap-1"><span className={LABEL}>They are</span><InfoTip about="Owner or manager" className="mb-1.5">An owner can do everything in this gym. A manager can&apos;t delete anything, or change settings and plan prices.</InfoTip></div>
             <div className="flex gap-1.5">
               {(["manager", "owner"] as const).map((r) => (
                 <button key={r} type="button" aria-pressed={v.role === r} onClick={() => setV({ ...v, role: r })} className={`${choice(v.role === r)} h-10 flex-1`}>
@@ -239,7 +238,6 @@ function AddLogin({ gym, onClose }: { gym: GymLite; onClose: () => void }) {
                 </button>
               ))}
             </div>
-            <p className={HINT}>{v.role === "owner" ? "Can do everything in this gym." : "Can't delete anything, or change settings and plan prices."}</p>
           </div>
           <PasswordField id="l-pw" value={v.password} onChange={(password) => setV({ ...v, password })} />
         </div>

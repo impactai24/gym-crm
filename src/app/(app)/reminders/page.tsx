@@ -23,21 +23,14 @@ export default async function RemindersPage() {
     <>
       <PageHead
         title="Reminders" art="reminders"
-        sub={
-          "Press Remind, then Send in WhatsApp. Each member drops off this list once reminded."
+        info={
+          <>
+            Press Remind, then Send in WhatsApp; the member then leaves this list. A renewal shows here {gym.reminder_days} day{gym.reminder_days === 1 ? "" : "s"} before the plan ends, and again for {EXPIRED_FOLLOW_UP_DAYS} days after. Fees due show once a week.{" "}
+            <Link href="/settings">Change timing or wording</Link>
+          </>
         }
+        sub={<SendFrom phone={gym.whatsapp_phone} />}
       />
-
-      <SendFrom phone={gym.whatsapp_phone} className="mb-3" />
-      <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-tint px-4 py-3 text-[14px] text-accent-dim ">
-        <Info size={17} className="mt-0.5 shrink-0" />
-        <span>
-          Renewal reminders appear here <b>{gym.reminder_days} day{gym.reminder_days === 1 ? "" : "s"}</b> before a plan ends, and again once it has ended (for {EXPIRED_FOLLOW_UP_DAYS} days). Fees-due reminders appear once a week.{" "}
-          <Link href="/settings" className="font-semibold underline">
-            Change timing or wording
-          </Link>
-        </span>
-      </div>
 
       {cakes.length > 0 && (
         <Panel title="Birthdays today" count={cakes.length} className="mb-4">
@@ -59,7 +52,7 @@ export default async function RemindersPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Renewal reminders to send" count={queue.renewals.length}>
           {queue.renewals.length === 0 ? (
-            <Empty art="done" title="All done for today" sub="No plan is ending soon without a reminder." />
+            <Empty art="done" title="All done for today" />
           ) : (
             <ul>
               {queue.renewals.map((s) => (
@@ -70,7 +63,7 @@ export default async function RemindersPage() {
         </Panel>
         <Panel title="Fees-due reminders" count={queue.dues.length}>
           {queue.dues.length === 0 ? (
-            <Empty art="done" title="Nothing to chase" sub="No pending fees without a reminder this week." />
+            <Empty art="done" title="Nothing to chase" />
           ) : (
             <ul>
               {queue.dues.map((s) => (

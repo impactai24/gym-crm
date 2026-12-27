@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   const user = session.kind === "user" ? session.user : null;
   return (
     <>
-      <PageHead title="Settings" art="settings" sub={owner ? "Gym details, when reminders go out, and the WhatsApp message wording." : "Your login."} />
+      <PageHead title="Settings" art="settings" />
       {owner ? (
         <>
           <AttendanceSwitch on={Boolean(gym.attendance_on)} />
@@ -38,7 +38,7 @@ export default async function SettingsPage() {
           />
         </>
       ) : (
-        <p className={`${CARD} px-4 py-3 text-[15px] text-slate-600 sm:px-6`}>Only the gym&apos;s owner can change the gym details, attendance and messages. You can change your own password below.</p>
+        <p className={`${CARD} px-4 py-3 text-[15px] text-slate-600 sm:px-6`}>Only the owner can change gym settings.</p>
       )}
       {user && <PasswordForm name={user.name} phone={user.phone} />}
     </>

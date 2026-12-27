@@ -5,7 +5,7 @@ import { useState } from "react";
 import { IndianRupee, WhatsApp, RefreshCw } from "@/components/icons";
 import { addPaymentAction, logReminderAction, renewAction } from "@/lib/actions";
 import { addDays, fmtDate } from "@/lib/dates";
-import { SECONDARY, PRIMARY, ROW_COLLECT, ROW_RENEW, WHATSAPP, WHATSAPP_BIG, FIELD, LABEL, choice } from "@/lib/look";
+import { SECONDARY, PRIMARY, ROW_COLLECT, ROW_RENEW, RENEW_BIG, WHATSAPP, WHATSAPP_BIG, FIELD, LABEL, choice } from "@/lib/look";
 import { inr } from "@/lib/money";
 import { PAY_MODES, type PayMode, type Plan, type ReminderKind } from "@/lib/types";
 import { Dialog, DialogButtons, Problem, useRun } from "./dialog";
@@ -62,7 +62,7 @@ export function WhatsAppButton({
       }}
       className={kind === "receipt" ? PRIMARY : big ? WHATSAPP_BIG : WHATSAPP}
     >
-      <WhatsApp size={big ? 16 : 14} />
+      <WhatsApp size={big ? 20 : 18} />
       {sent && sentLabel ? sentLabel : label}
     </a>
   );
@@ -90,8 +90,8 @@ export function RenewButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={small ? ROW_RENEW : oldDue > 0 ? SECONDARY : PRIMARY} onClick={() => setOpen(true)}>
-        <RefreshCw size={small ? 14 : 16} /> {label}
+      <button type="button" className={small ? ROW_RENEW : oldDue > 0 ? SECONDARY : RENEW_BIG} onClick={() => setOpen(true)}>
+        <RefreshCw size={16} strokeWidth={2} /> {label}
       </button>
       {open && <RenewDialog member={member} latest={latest} oldDue={oldDue} plans={plans} today={today} onClose={() => setOpen(false)} />}
     </>
@@ -149,7 +149,7 @@ export function CollectButton({ member, dues, today, small = true }: { member: M
   if (dues.length === 0) return null;
   return (
     <>
-      <button type="button" className={small ? ROW_COLLECT : PRIMARY} onClick={() => setOpen(true)}>
+      <button type="button" className={small ? ROW_COLLECT : RENEW_BIG} onClick={() => setOpen(true)}>
         <IndianRupee size={small ? 14 : 16} /> Collect {inr(dues.reduce((n, d) => n + d.due, 0))}
       </button>
       {open && <CollectDialog member={member} dues={dues} today={today} onClose={() => setOpen(false)} />}
@@ -191,7 +191,7 @@ function CollectDialog({ member, dues, today, onClose }: { member: MemberLite; d
                         setMembershipId(d.id);
                         setAmount(String(d.due));
                       }}
-                      className="accent-accent"
+                      className="accent-ink"
                     />
                     <span>
                       <span className="block font-semibold text-navy">{d.plan_name}</span>

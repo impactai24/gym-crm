@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { CheckCircle2, KeyRound } from "@/components/icons";
 import { changePasswordAction } from "@/lib/actions";
-import { CARD, SECTION, HINT, LABEL, SECONDARY } from "@/lib/look";
+import { CARD, SECTION, LABEL, SECONDARY } from "@/lib/look";
 import { fmtPhone } from "@/lib/phone";
 import { Problem, useRun } from "@/components/dialog";
 import { PasswordInput } from "@/components/password-input";
+import { InfoTip } from "@/components/info-tip";
 
 /** The signed-in person changes their own password. */
 export default function PasswordForm({ name, phone }: { name: string; phone: string }) {
@@ -41,11 +42,10 @@ export default function PasswordForm({ name, phone }: { name: string; phone: str
           <PasswordInput id="pw-current" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         </div>
         <div>
-          <label htmlFor="pw-next" className={LABEL}>
+          <div className="flex items-center gap-1"><label htmlFor="pw-next" className={LABEL}>
             New password
-          </label>
+          </label><InfoTip about="New password" className="mb-1.5">At least 8 characters. Other phones signed in with your number will be signed out.</InfoTip></div>
           <PasswordInput id="pw-next" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
-          <p className={HINT}>At least 8 characters. Other phones signed in with your number will be signed out.</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">

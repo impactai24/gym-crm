@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { UserPlus } from "@/components/icons";
 import { createAdmissionAction, findByPhoneAction, type MemberInput } from "@/lib/actions";
-import { CARD, SECTION, HINT, CTA, PLAIN } from "@/lib/look";
+import { CARD, SECTION, CTA, PLAIN } from "@/lib/look";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import type { Plan } from "@/lib/types";
 import { Problem } from "@/components/dialog";
@@ -89,7 +89,6 @@ export default function AdmissionForm({ plans, today, from }: { plans: Plan[]; t
               setPreview(null);
             }}
           />
-          <p className={HINT}>Optional. Helps the front desk recognise members.</p>
         </div>
         <div className="mt-5">
           <MemberFields value={member} set={setM} phoneNote={phoneNote} />
@@ -103,7 +102,7 @@ export default function AdmissionForm({ plans, today, from }: { plans: Plan[]; t
         </div>
         <Problem message={error} />
         {/* Phone: the save button stays in reach above the bottom tabs while the form is filled in. */}
-        <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex gap-2 border-t border-line bg-card px-4 py-2.5 lg:static lg:mt-5 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="no-print fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] rounded-[24px] border z-20 flex gap-2 border-t border-line bg-card px-4 py-2.5 lg:static lg:mt-5 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
           <Link href="/members" className={`${PLAIN} hidden lg:inline-flex`}>
             Cancel
           </Link>

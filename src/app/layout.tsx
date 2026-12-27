@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Latin } from "next/font/google";
+import { Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-// The family of CreateVerse Billing and Presence Badhao; its width axis is used for headings. latin-ext carries the ₹ sign.
-const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
+// The same typeface as the 2mg site: Google Sans Flex (SIL Open Font License), served from here.
+const site = localFont({ src: "./fonts/google-sans-flex-latin.woff2", variable: "--font-site", weight: "400 800", display: "swap" });
+// Only for the signs that file does not have, such as ₹.
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], variable: "--font-archivo", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Gym Manager", template: "%s | Gym Manager" },
@@ -17,12 +20,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f4eee3",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={anek.variable}>
+    <html lang="en" className={`${site.variable} ${archivo.variable}`}>
       <body>{children}</body>
     </html>
   );

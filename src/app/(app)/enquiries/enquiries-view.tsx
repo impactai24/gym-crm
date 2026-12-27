@@ -50,7 +50,7 @@ export default function EnquiriesView({ rows, today }: { rows: Row[]; today: str
           <Empty
             art={show === "due" && rows.length ? "done" : "messages"}
             title={rows.length === 0 ? "No enquiries yet" : show === "due" ? "Nobody to call today" : "Nobody in this list"}
-            sub={rows.length === 0 ? "When someone asks about joining, add their name and number, and the day to call them." : undefined}
+            sub={rows.length === 0 ? "Add people who ask about joining." : undefined}
           />
         ) : (
           <ul>
@@ -91,7 +91,7 @@ function EnquiryRow({ r: { e, memberId, href }, today, onEdit }: { r: Row; today
         {e.status === "open" && (
           <>
             <a href={href} target="_blank" rel="noopener noreferrer" className={WHATSAPP}>
-              <WhatsApp size={14} /> Message
+              <WhatsApp size={18} /> Message
             </a>
             <Link href={`/members/new?enquiry=${e.id}`} className={ROW_RENEW}>
               <UserPlus size={14} /> Admit

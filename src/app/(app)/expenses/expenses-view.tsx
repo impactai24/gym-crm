@@ -27,7 +27,7 @@ export default function ExpensesView({ expenses, today, exportHref }: { expenses
       <Problem message={error} />
       <Panel title="Expenses" count={expenses.length}>
         {expenses.length === 0 ? (
-          <Empty art="money" title="No expenses in this period" sub="Add rent, salary, electricity and other costs to see your real profit." />
+          <Empty art="money" title="No expenses in this period" />
         ) : (
           <ul>
             {expenses.map((e) => (

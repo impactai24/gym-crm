@@ -13,7 +13,7 @@ export default async function NewAdmissionPage({ searchParams }: { searchParams:
   const from = enquiries.find((e) => e.id === enquiry && e.status === "open");
   return (
     <>
-      <PageHead title="New admission" art="admission" sub="Member details, plan and the fee received, saved together." />
+      <PageHead title="New admission" art="admission" />
       <AdmissionForm plans={plans.filter((p) => p.active)} today={today} from={from ? { name: from.name, phone: from.phone, notes: from.note } : undefined} />
     </>
   );

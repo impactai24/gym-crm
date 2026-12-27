@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, BellRing, Cake, CalendarCheck, Chart, IndianRupee, PhoneCall, Receipt, RefreshCw, Store, UserPlus, Users, UserX, Wallet, type IconType } from "./icons";
+import { ArrowLeft } from "./icons";
+import { InfoTip } from "./info-tip";
 import { Scene, type SceneName } from "./art";
 import { CARD } from "@/lib/look";
 import { inr } from "@/lib/money";
@@ -11,14 +12,14 @@ export type Tone = "plain" | "brand" | "good" | "warn" | "bad";
 
 const TEXT: Record<Tone, string> = {
   plain: "text-navy",
-  brand: "text-accent",
+  brand: "text-ink",
   good: "text-good",
   warn: "text-amber-700",
   bad: "text-rose-700",
 };
 const DOT: Record<Tone, string> = {
   plain: "bg-slate-400",
-  brand: "bg-accent",
+  brand: "bg-bright",
   good: "bg-good",
   warn: "bg-amber-500",
   bad: "bg-rose-500",
@@ -34,7 +35,7 @@ export function Status({ tone = "plain", children }: { tone?: Tone; children: Re
   );
 }
 
-export function PageHead({ title, sub, actions, back, art }: { title: string; /** The page's own line drawing, beside its title. */ art?: SceneName; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHead({ title, sub, info, actions, back, art }: { title: string; /** The page's own line drawing, beside its title. */ art?: SceneName; sub?: ReactNode; /** Shown when the "i" beside the title is pressed. */ info?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="mb-4">
       {back && (
@@ -44,7 +45,10 @@ export function PageHead({ title, sub, actions, back, art }: { title: string; /*
       )}
       <div className={`flex items-center justify-between gap-3 ${art ? "" : "flex-wrap"}`}>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[30px] font-semibold leading-[1.02] text-ink sm:text-[38px]">{title}</h1>
+          <h1 className="font-display text-[30px] font-semibold leading-[1.02] text-ink sm:text-[38px]">
+            {title}
+            {info && <InfoTip about={title} className="ml-2">{info}</InfoTip>}
+          </h1>
           {sub && <div className="mt-1 max-w-[70ch] text-[15px] text-slate-500">{sub}</div>}
         </div>
         {art && <Scene name={art} className={`w-[92px] shrink-0 sm:w-[132px] ${actions ? "hidden sm:block" : ""}`} />}
@@ -54,73 +58,33 @@ export function PageHead({ title, sub, actions, back, art }: { title: string; /*
   );
 }
 
-/** Numbers side by side, each on its own tile. `cols` are the grid columns, chosen so every row is full. */
-export function Figures({ cols, children }: { cols: string; children: ReactNode }) {
-  return <div className={`grid gap-2.5 sm:gap-3 ${cols}`}>{children}</div>;
+/** Numbers side by side in one capsule, with a thin line between them. `cols` are the grid columns, chosen so every row is full. */
+export function Figures({ cols, slim, plain, children }: { cols: string; /** Slim, for the money at the top of Home. A box can carry an `alert` colour. */ slim?: boolean; /** Only the lines, no capsule: for a second row of numbers. */ plain?: boolean; children: ReactNode }) {
+  if (slim) return <div className={`figures-slim grid rounded-[22px] border border-line bg-card ${cols}`}>{children}</div>;
+  return <div className={`grid gap-px overflow-hidden ${plain ? "bg-line" : "rounded-[28px] border border-line bg-line"} ${cols}`}>{children}</div>;
 }
 
-/** The chip and the icon of each number tile, by its label, so the same number looks the same on every screen. */
-const CLAY = "bg-accent-tint text-accent-dim";
-const GOOD = "bg-good/15 text-good";
-const OCHRE = "bg-amber-50 text-amber-700";
-const BAD = "bg-rose-50 text-rose-700";
-const LOOK: Record<string, [string, IconType]> = {
-  Active: [GOOD, Users],
-  "Ending soon": [OCHRE, BellRing],
-  Expired: [BAD, UserX],
-  "Fees due": [OCHRE, Wallet],
-  Today: [GOOD, IndianRupee],
-  "This month": [CLAY, Chart],
-  "Came today": [GOOD, CalendarCheck],
-  "Not coming": [BAD, UserX],
-  Enquiries: [CLAY, PhoneCall],
-  Birthdays: [OCHRE, Cake],
-  Collected: [GOOD, IndianRupee],
-  Cash: [CLAY, Wallet],
-  UPI: [CLAY, Receipt],
-  "Card / bank": [CLAY, Receipt],
-  "New admissions": [GOOD, UserPlus],
-  "Discount given": [CLAY, Receipt],
-  Spent: [BAD, Wallet],
-  Profit: [GOOD, Chart],
-  Loss: [BAD, Chart],
-  "Plans renewed": [GOOD, RefreshCw],
-  "Not renewed": [BAD, UserX],
-  Gyms: [CLAY, Store],
-  "Subscription due": [OCHRE, BellRing],
-  "Active members": [CLAY, Users],
-  Members: [CLAY, Users],
-  "Gyms collected": [CLAY, IndianRupee],
-  "Last payment": [CLAY, Receipt],
-};
-
-export function Figure({ label, value, sub, tone = "plain", href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; href?: string }) {
-  const [colour, Icon] = LOOK[label] ?? [CLAY, Chart];
+export function Figure({ label, value, sub, tone = "plain", href, alert }: { /** The amount: red for money owed, green for money in. */ alert?: "red" | "green"; label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; href?: string }) {
   const inner = (
     <>
-      <div className="flex items-center gap-2.5">
-        <span className={`hidden size-9 shrink-0 items-center justify-center rounded-full sm:flex ${colour}`} aria-hidden="true">
-          <Icon size={18} />
-        </span>
-        <div className="min-w-0 text-[14px] font-semibold leading-tight text-slate-600">{label}</div>
-      </div>
-      <div className={`mt-2 truncate font-display text-[22px] font-semibold leading-none sm:mt-3 sm:text-[30px] ${TEXT[tone]}`}>{value}</div>
+      <div className="min-w-0 text-[14px] font-semibold leading-tight text-slate-600">{label}</div>
+      <div data-tone={tone} className={`mt-2 truncate font-display text-[22px] font-semibold leading-none sm:mt-3 sm:text-[30px] ${TEXT[tone]}`}>{value}</div>
       {sub && <div className="mt-1.5 truncate text-[13px] text-slate-500">{sub}</div>}
     </>
   );
-  const cls = `${CARD} flex min-w-0 flex-col p-3 sm:p-4`;
+  const cls = "figure flex min-w-0 flex-col bg-card px-3 py-3.5 sm:px-6 sm:py-5";
   return href ? (
-    <Link href={href} className={`${cls} tile-lift`}>
+    <Link href={href} data-alert={alert} className={`${cls} transition-colors hover:bg-paper`}>
       {inner}
     </Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div data-alert={alert} className={cls}>{inner}</div>
   );
 }
 
-export function Panel({ title, count, actions, children, className = "" }: { title: string; count?: number; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, count, actions, children, bare, className = "" }: { title: string; /** No box: the list sits straight on the page. */ bare?: boolean; count?: number; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`${CARD} overflow-hidden ${className}`}>
+    <section className={`${bare ? "bare" : `${CARD} overflow-hidden`} ${className}`}>
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="font-display text-[16px] font-semibold leading-tight  text-navy">
           {title}
@@ -149,7 +113,7 @@ export const TH = "border-b border-line bg-slate-50 px-3 py-2.5 text-left text-[
 export const TD = "border-b border-line px-3 py-3 align-middle first:pl-5 last:pr-5";
 export const TR = "transition-colors hover:bg-slate-50 [&:last-child>td]:border-b-0";
 
-const AVATAR = ["bg-ink", "bg-accent", "bg-[#6f5519]", "bg-good"];
+const AVATAR = ["bg-ink text-white", "bg-accent text-ink", "bg-[#1f6fe0] text-white", "bg-[#8cc4ff] text-navy"];
 
 /** Member photo, or their initials when there is none. */
 export function Avatar({ member, size = 40 }: { member: { id: string; name: string; photo_path: string | null }; size?: number }) {
@@ -174,7 +138,7 @@ export function Avatar({ member, size = 40 }: { member: { id: string; name: stri
     .join("");
   const fill = AVATAR[[...member.id].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length];
   return (
-    <span style={{ ...style, fontSize: size * 0.36 }} className={`flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-white ${fill}`}>
+    <span style={{ ...style, fontSize: size * 0.36 }} className={`flex shrink-0 items-center justify-center rounded-full font-display font-semibold ${fill}`}>
       {initials || "?"}
     </span>
   );
@@ -209,7 +173,7 @@ export function SendFrom({ phone, className = "" }: { phone: string; className?:
   const p = phone.length === 10 ? `${phone.slice(0, 5)} ${phone.slice(5)}` : phone;
   return (
     <p className={`text-[14px] text-slate-500 ${className}`}>
-      Send from the gym&apos;s WhatsApp: <b className="font-semibold text-slate-700">{p}</b>
+      Sent from <b className="font-semibold text-slate-700">{p}</b>
     </p>
   );
 }

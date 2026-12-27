@@ -66,7 +66,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
       <form action="/admin" className="relative mt-5">
         <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-        <input name="q" defaultValue={q} className={`${FIELD} h-12 !rounded-full pl-10`} placeholder="Search gym, city, owner or phone" aria-label="Search gyms" />
+        <input name="q" defaultValue={q} className={`${FIELD} h-12 pl-10`} placeholder="Search gym, city, owner or phone" aria-label="Search gyms" />
         {f !== "all" && <input type="hidden" name="f" value={f} />}
       </form>
 

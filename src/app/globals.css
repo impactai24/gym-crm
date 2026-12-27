@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The look of CreateVerse Billing and Presence Badhao: paper, warm ink, clay and ochre. Cards are flat, buttons are pills. */
+/* White page, numbers joined in capsules, few boxes. Buttons have a lower edge and sink when pressed. */
 :root {
   --ease-out: cubic-bezier(0.3, 0.9, 0.3, 1);
 }
@@ -15,25 +15,19 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-paper font-sans text-[15px] leading-normal text-slate-800 antialiased;
+    @apply bg-card font-sans text-[15px] leading-normal text-slate-800 antialiased;
     font-variant-numeric: tabular-nums;
   }
-  /* A faint grain over everything, so the page reads as paper and not as a flat fill. */
-  body::after {
-    content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0.07;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 -.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
   h1 {
-    font-stretch: 92%;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
   ::selection {
-    background-color: #26221d;
-    color: #f4eee3;
+    background-color: #003783;
+    color: #f5f8ff;
   }
   :focus-visible {
-    outline: 2px solid #9c5434;
+    outline: 2px solid #003783;
     outline-offset: 2px;
   }
   input[type="date"]::-webkit-calendar-picker-indicator {
@@ -55,45 +49,137 @@
       transform: translateY(-3px);
     }
   }
-  /* Buttons are pills. Anek sits a little high in its line, so each has a hair of room above the words. */
+  /* Buttons: a face on a darker edge. Pressing one pushes the face down onto the edge. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-transparent pt-[0.14em] font-semibold;
-    font-stretch: 96%;
-    transition: transform 0.2s var(--ease-out), background-color 0.25s, color 0.25s, border-color 0.25s;
+    --rise: 3px;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border border-transparent font-semibold;
+    letter-spacing: -0.01em;
+    transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, background-color 0.2s, color 0.2s, border-color 0.2s;
   }
-  .btn > svg {
-    margin-top: -0.14em;
-  }
-  .btn:active {
-    transform: scale(0.97);
+  .btn.h-8,
+  .btn.h-9 {
+    --rise: 2px;
+    border-radius: 12px;
   }
   .btn:disabled {
     pointer-events: none;
     opacity: 0.5;
   }
   .btn-primary {
-    @apply border-ink bg-ink text-paper;
+    @apply border-ink bg-ink text-white;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 var(--rise) 0 #001f4d, 0 10px 16px -10px rgb(0 31 77 / 0.55);
   }
   .btn-primary:hover {
-    @apply border-accent bg-accent text-card;
+    background-color: #0a4aa6;
   }
+  /* WhatsApp's green. The logo is white on it, so it does not vanish. */
+  .btn-wa {
+    border-color: #0e6f3b;
+    background-color: #12894a;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 var(--rise) 0 #0b5a30, 0 10px 16px -10px rgb(11 90 48 / 0.55);
+  }
+  .btn-wa:hover {
+    background-color: #159a54;
+  }
+  .btn-wa svg > path:first-child {
+    fill: #fff;
+  }
+  .btn-wa svg > path:last-child {
+    fill: #12894a;
+  }
+  /* Renew, Collect and Mark in are white like the other second buttons. */
+  .btn-soft,
   .btn-quiet {
-    @apply border-ink bg-transparent text-ink;
+    @apply border-slate-300 bg-card text-ink;
+    box-shadow: 0 var(--rise) 0 #c3cfe3, 0 10px 16px -10px rgb(0 31 77 / 0.35);
   }
+  .btn-soft:hover,
   .btn-quiet:hover {
-    @apply bg-ink text-paper;
+    @apply border-slate-400 bg-slate-50;
   }
-  /* A button that deletes or removes keeps its red. */
+  .btn-danger {
+    @apply border-rose-800 bg-rose-700 text-white;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 var(--rise) 0 #5f130d, 0 10px 16px -10px rgb(95 19 13 / 0.6);
+  }
+  .btn-danger:hover {
+    @apply bg-rose-600;
+  }
+  .btn-primary:active,
+  .btn-quiet:active,
+  .btn-wa:active,
+  .btn-soft:active,
+  .btn-danger:active {
+    transform: translateY(var(--rise));
+    box-shadow: 0 0 0 transparent;
+  }
+  /* A second button that deletes or removes keeps its red. */
   .btn-quiet.text-rose-700 {
-    border-color: #a63a2b;
+    border-color: #efc0b9;
+    box-shadow: 0 var(--rise) 0 #dd8f85;
   }
   .btn-quiet.text-rose-700:hover {
-    background-color: #a63a2b;
-    color: #fbf8f1;
+    background-color: #fcf0ee;
   }
-  /* The side menu: the open line sits on an ink pill that slides to the next one. */
+  /* What an "i" opens. */
+  .tip-card {
+    box-shadow: 0 18px 40px -12px rgb(0 31 77 / 0.5);
+    animation: fadeIn 140ms ease-out;
+  }
+  .tip-card a {
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  .tip-card code {
+    @apply rounded bg-white/15 px-1 text-[13px];
+  }
+  /* The floating bar at the bottom of a phone, and the pill that slides under the open tab. */
+  .dock {
+    @apply grid grid-cols-5 rounded-full border border-line bg-card/95 p-1.5 backdrop-blur-xl;
+    box-shadow: 0 14px 34px -8px rgb(0 31 77 / 0.32);
+  }
+  .dock-slide {
+    @apply pointer-events-none absolute inset-y-0 left-0 w-[calc((100%-52px)/4)] rounded-full bg-ink;
+    transition: transform 0.38s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.2s ease;
+  }
+  /* The + sits inside the bar, between Members and Reminders. */
+  .dock-add {
+    @apply flex size-10 items-center justify-center self-center justify-self-center rounded-full bg-bright text-white transition-transform active:scale-90;
+  }
+  /* A message in Settings: only its name until it is opened. */
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Home's money: one slim white bar, short lines between the boxes. */
+  .figures-slim > .figure {
+    @apply relative rounded-[22px] px-3 py-2.5 sm:px-6 sm:py-3;
+  }
+  .figures-slim > .figure > :nth-child(2) {
+    @apply mt-1.5 text-[20px] sm:mt-1.5 sm:text-[24px];
+  }
+  .figures-slim > .figure > :nth-child(3) {
+    @apply mt-1;
+  }
+  .figures-slim > .figure + .figure::before {
+    content: "";
+    @apply absolute inset-y-3 left-0 w-px bg-line;
+  }
+  /* The amount turns red when fees are owed, green when money came in today. */
+  .figures-slim > [data-alert="red"] > :nth-child(2) {
+    color: #c8281c;
+  }
+  .figures-slim > [data-alert="green"] > :nth-child(2) {
+    color: #12894a;
+  }
+  /* A list with no box around it lines up with the page. */
+  .bare > div:first-child,
+  .bare > ul > li {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  /* The side menu: the open line sits on a pale blue block that slides to the next one. */
   .side-slide {
-    @apply pointer-events-none absolute inset-x-0 top-0 h-10 rounded-full bg-ink;
+    @apply pointer-events-none absolute inset-x-0 top-0 h-10 rounded-[14px] bg-accent;
     transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.2s ease;
   }
   /* Each screen rises into place, one block after another. */
@@ -103,7 +189,7 @@
   /* A list box draws its own arrow, well inside the edge. */
   select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a5247' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23435069' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.8rem center;
     background-size: 1rem 1rem;
@@ -121,8 +207,7 @@
   }
   /* Headings and big numbers sit a little tighter than text. */
   .font-display {
-    font-stretch: 92%;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.025em;
   }
   .pb-safe {
     padding-bottom: max(env(safe-area-inset-bottom), 0px);
@@ -157,10 +242,12 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog-overlay,
   .dialog-card,
-  .page-in > * {
+  .page-in > *,
+  .tip-card {
     animation: none;
   }
   .side-slide,
+  .dock-slide,
   .tile-lift {
     transition: none;
   }
@@ -170,9 +257,6 @@
 }
 
 @media print {
-  body::after {
-    display: none;
-  }
   .no-print {
     display: none !important;
   }

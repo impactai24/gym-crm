@@ -8,6 +8,7 @@ import { FIELD, HINT, LABEL, PRIMARY, SECONDARY, choice } from "@/lib/look";
 import { inr, toRupees } from "@/lib/money";
 import type { Plan, PlanChange } from "@/lib/types";
 import { Dialog, DialogButtons, Problem, useRun } from "./dialog";
+import { InfoTip } from "@/components/info-tip";
 
 /* Making a running plan longer or shorter, pausing it, or moving to another plan. */
 
@@ -122,13 +123,12 @@ function ChangePlanDialog({ target: t, plans, today, onClose }: { target: Change
                 <input id="c-from" type="date" className={FIELD} value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
               </div>
               <div>
-                <label htmlFor="c-to" className={LABEL}>
+                <div className="flex items-center gap-1"><label htmlFor="c-to" className={LABEL}>
                   Pause till
-                </label>
+                </label><InfoTip about="Pause till" className="mb-1.5">For travel or illness. The paused days are added at the end of the plan. You can end the pause early.</InfoTip></div>
                 <input id="c-to" type="date" className={FIELD} value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
               </div>
             </div>
-            <p className={HINT}>For travel or illness. The {pauseDays > 0 ? `${pauseDays} ` : ""}paused day{pauseDays === 1 ? "" : "s"} are added at the end. You can end the pause early.</p>
           </>
         )}
         {mode === "switch" &&
@@ -153,7 +153,7 @@ function ChangePlanDialog({ target: t, plans, today, onClose }: { target: Change
               </p>
               {t.extra > 0 && (
                 <label className="mt-3 flex items-center gap-2 text-[15px] text-navy">
-                  <input type="checkbox" checked={keepExtra} onChange={(e) => setKeepExtra(e.target.checked)} className="size-4 accent-accent" /> Keep the {t.extra} extra day{t.extra === 1 ? "" : "s"} given on this plan
+                  <input type="checkbox" checked={keepExtra} onChange={(e) => setKeepExtra(e.target.checked)} className="size-4 accent-ink" /> Keep the {t.extra} extra day{t.extra === 1 ? "" : "s"} given on this plan
                 </label>
               )}
             </>
@@ -221,11 +221,10 @@ export function AddDaysToAll({ running }: { running: number }) {
                   </button>
                 ))}
               </div>
-              <label htmlFor="b-note" className={`${LABEL} mt-4`}>
+              <div className="flex items-center gap-1"><label htmlFor="b-note" className={`${LABEL} mt-4`}>
                 Reason
-              </label>
+              </label><InfoTip about="Reason" className="mb-1.5">Noted on each member&apos;s plan. The days go to everyone whose plan is running today.</InfoTip></div>
               <input id="b-note" className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} />
-              <p className={HINT}>Goes to every member whose plan is running today. It is noted on each member&apos;s plan.</p>
               <Problem message={error} />
             </>
           ) : (

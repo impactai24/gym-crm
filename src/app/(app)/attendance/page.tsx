@@ -21,7 +21,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           <Empty
             art="done"
             title="Attendance is off"
-            sub="It is up to you. Turn it on in Settings if you want to mark who comes and see who has stopped coming."
+            sub="Turn it on in Settings to mark who comes."
             action={
               <Link href="/settings" className={PRIMARY}>
                 Open Settings

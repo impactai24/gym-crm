@@ -1,7 +1,8 @@
 "use client";
 
-import { FIELD, HINT, LABEL, choice } from "@/lib/look";
+import { FIELD, LABEL, choice } from "@/lib/look";
 import type { MemberInput } from "@/lib/actions";
+import { InfoTip } from "@/components/info-tip";
 
 /** Name, phone and other details: the admission form and "Edit details" share these. */
 export function MemberFields({ value, set, phoneNote }: { value: MemberInput; set: (patch: Partial<MemberInput>) => void; phoneNote?: React.ReactNode }) {
@@ -14,9 +15,9 @@ export function MemberFields({ value, set, phoneNote }: { value: MemberInput; se
         <input id="m-name" className={FIELD} value={value.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" placeholder="e.g. Rahul Sharma" />
       </div>
       <div>
-        <label htmlFor="m-phone" className={LABEL}>
+        <div className="flex items-center gap-1"><label htmlFor="m-phone" className={LABEL}>
           Mobile number <span className="text-rose-500">*</span>
-        </label>
+        </label><InfoTip about="Mobile number" className="mb-1.5">Members are found by this number, and WhatsApp reminders go to it.</InfoTip></div>
         <div className="flex">
           <span className="flex items-center rounded-l-xl border border-r-0 border-line bg-slate-50 px-3 text-sm text-slate-500">+91</span>
           <input
@@ -29,7 +30,7 @@ export function MemberFields({ value, set, phoneNote }: { value: MemberInput; se
             autoComplete="off"
           />
         </div>
-        {phoneNote ?? <p className={HINT}>Members are found by this number. WhatsApp reminders go here.</p>}
+        {phoneNote}
       </div>
       <div>
         <span className={LABEL}>Gender</span>
