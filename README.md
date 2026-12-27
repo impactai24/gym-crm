@@ -103,6 +103,7 @@ The gym list shows each gym's active members and this month's collection, with f
 - Everyone can change their own password on **Settings**.
 - **Owners** can do everything in their gym. **Managers** can't delete anything, or change the gym's settings and plans. They can still add members, renew, take payments, change a member's plan and mark attendance.
 - Deleted payments are listed at the bottom of **Payments** for owners, with who deleted each one and when.
+- **Speed:** `vercel.json` runs the website in Mumbai (`bom1`), where the Supabase project is. If the database is ever moved, change the region to match; far apart, every page takes seconds.
 - **Updating from an older version:** run `supabase/schema.sql` again *before* deploying, or the site will not open until you do. Each gym's oldest login becomes its owner and the others become managers; change this on the gym's page.
 
 ## How the main rules work
